@@ -1,0 +1,40 @@
+In the public JobController show() method, load the current applicant's
+existing application so the button can show the correct state.
+
+Example:
+
+public function show(Job $job): View
+{
+    $job->load([
+        'company',
+        'category',
+        'jobType',
+        'workSetup',
+        'experienceLevel',
+        'educationLevel',
+        'skills',
+    ]);
+
+    $existingApplication = null;
+
+    if (auth()->check() && auth()->user()->isApplicant()) {
+        $applicationQuery = $job->applications();
+
+        if (\Schema::hasColumn('job_applications', 'applicant_id')) {
+            $applicationQuery->where('applicant_id', auth()->id());
+        } else {
+            $applicationQuery->where('user_id', auth()->id());
+        }
+
+        $existingApplication = $applicationQuery->first();
+    }
+
+    return view('jobs.show', compact('job', 'existingApplication'));
+}
+
+Then replace the old Apply button in resources/views/jobs/show.blade.php with:
+
+@include('jobs.partials.apply-button', [
+    'job' => $job,
+    'existingApplication' => $existingApplication,
+])

@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\ApplicantProfile;
+use App\Models\EmployerProfile;
+use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class RegisteredUserController extends Controller
+{
+    public function create(): View
+    {
+        return view('auth.register');
+    }
+
+    public function store(RegisterRequest $request): RedirectResponse
+    {
+        $user = DB::transaction(function () use ($request): User {
+            $user = User::create([
+                'first_name' => $request->validated('first_name'),
+                'middle_name' => $request->validated('middle_name'),
+                'last_name' => $request->validated('last_name'),
+                'email' => strtolower($request->validated('email')),
+                'phone' => $request->validated('phone'),
+                'password' => $request->validated('password'),
+                'role' => $request->validated('role'),
+                'status' => 'active',
+            ]);
+
+            if ($user->role === 'employer') {
+                EmployerProfile::create([
+                    'user_id' => $user->id,
+                    'position' => $request->validated('position'),
+                    'is_primary_contact' => true,
+                ]);
+            } else {
+                ApplicantProfile::create([
+                    'user_id' => $user->id,
+                    'headline' => $request->validated('headline'),
+                    'profile_completion' => 15,
+                    'is_searchable' => true,
+                ]);
+            }
+
+            return $user;
+        });
+
+        event(new Registered($user));
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()
+            ->route($user->role === 'employer' ? 'employer.dashboard' : 'applicant.dashboard')
+            ->with('success', 'Your account has been created successfully.');
+    }
+}

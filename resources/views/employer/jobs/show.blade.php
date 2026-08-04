@@ -1,0 +1,76 @@
+@extends('layouts.employer')
+
+@section('title', $job->title)
+@section('page_title', 'Job Details')
+
+@section('content')
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <a href="{{ route('employer.jobs.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-brand-600">
+        <i data-lucide="arrow-left" class="size-4"></i> Back to job posts
+    </a>
+
+    <div class="flex gap-3">
+        <a href="{{ route('employer.jobs.edit', $job) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600">
+            <i data-lucide="pencil" class="size-4"></i> Edit
+        </a>
+        <a href="{{ route('employer.applicants.index', ['job_id' => $job->id]) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-4 text-sm font-bold text-white">
+            <i data-lucide="users-round" class="size-4"></i> Applicants
+        </a>
+    </div>
+</div>
+
+<div class="mt-7 grid gap-7 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="space-y-7">
+        <section class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+            <div class="flex flex-wrap gap-2">
+                <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold capitalize text-blue-700">{{ $job->status }}</span>
+                <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold capitalize text-brand-700">{{ $job->approval_status }}</span>
+                @if ($job->is_urgent)<span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">Urgent</span>@endif
+            </div>
+
+            <h2 class="mt-5 font-display text-3xl font-extrabold">{{ $job->title }}</h2>
+            <p class="mt-2 text-sm font-semibold text-brand-600">{{ $job->company?->name }}</p>
+
+            <div class="mt-5 flex flex-wrap gap-5 text-sm text-slate-500">
+                <span class="flex items-center gap-2"><i data-lucide="map-pin" class="size-4"></i>{{ $job->city?->name ?? 'Not specified' }}</span>
+                <span class="flex items-center gap-2"><i data-lucide="briefcase" class="size-4"></i>{{ $job->jobType?->name }}</span>
+                <span class="flex items-center gap-2"><i data-lucide="laptop" class="size-4"></i>{{ $job->workSetup?->name }}</span>
+            </div>
+        </section>
+
+        @foreach ([
+            ['Job Description', $job->description],
+            ['Responsibilities', $job->responsibilities],
+            ['Qualifications', $job->qualifications],
+            ['Benefits', $job->benefits],
+        ] as $section)
+            @if ($section[1])
+                <section class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+                    <h2 class="font-display text-2xl font-extrabold">{{ $section[0] }}</h2>
+                    <div class="mt-4 whitespace-pre-line text-sm leading-8 text-slate-600">{{ $section[1] }}</div>
+                </section>
+            @endif
+        @endforeach
+    </div>
+
+    <aside class="space-y-5">
+        <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="font-display text-xl font-extrabold">Overview</h2>
+            <div class="mt-5 grid gap-4 text-sm">
+                <div><small class="text-slate-400">Reference</small><p class="mt-1 font-bold">{{ $job->reference_no }}</p></div>
+                <div><small class="text-slate-400">Salary</small><p class="mt-1 font-bold">{{ $job->salary_display }}</p></div>
+                <div><small class="text-slate-400">Positions</small><p class="mt-1 font-bold">{{ $job->number_of_positions }}</p></div>
+                <div><small class="text-slate-400">Applications</small><p class="mt-1 font-bold">{{ $job->applications_count }}</p></div>
+                <div><small class="text-slate-400">Deadline</small><p class="mt-1 font-bold">{{ $job->application_deadline?->format('M d, Y') ?? 'Not specified' }}</p></div>
+            </div>
+        </section>
+
+        @if ($job->approval_status === 'rejected')
+            <section class="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-rose-800">
+                <h2 class="font-display text-lg font-extrabold">Rejection Reason</h2>
+                <p class="mt-3 text-sm leading-7">{{ $job->rejection_reason }}</p>
+            </section>
+        @endif
+    </aside>
+</div>
+@endsection

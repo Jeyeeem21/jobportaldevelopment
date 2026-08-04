@@ -1,0 +1,271 @@
+<?php
+
+namespace App\Http\Controllers\Employer;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Employer\SaveJobRequest;
+use App\Models\City;
+use App\Models\EducationLevel;
+use App\Models\ExperienceLevel;
+use App\Models\Job;
+use App\Models\JobCategory;
+use App\Models\JobType;
+use App\Models\Skill;
+use App\Models\WorkSetup;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class JobController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $company = $this->company($request);
+
+        $jobs = $company->jobs()
+            ->with(['category', 'jobType', 'workSetup', 'city'])
+            ->withCount('applications')
+            ->when($request->filled('status'), function ($query) use ($request) {
+                $query->where('status', $request->status);
+            })
+            ->when($request->filled('approval_status'), function ($query) use ($request) {
+                $query->where('approval_status', $request->approval_status);
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('employer.jobs.index', compact('company', 'jobs'));
+    }
+
+    public function create(Request $request): View
+    {
+        $company = $this->company($request);
+
+        return view('employer.jobs.create', array_merge(
+            ['company' => $company, 'job' => new Job()],
+            $this->formData()
+        ));
+    }
+
+    public function store(SaveJobRequest $request): RedirectResponse
+    {
+        $company = $this->company($request);
+
+        $job = DB::transaction(function () use ($request, $company): Job {
+            $data = $this->jobData($request);
+            $data['company_id'] = $company->id;
+            $data['posted_by'] = $request->user()->id;
+            $data['slug'] = $this->uniqueSlug($request->validated('title'));
+            $data['reference_no'] = $this->referenceNumber();
+            $data['approval_status'] = 'pending';
+
+            if ($data['status'] === 'published') {
+                $data['published_at'] = now();
+            }
+
+            $job = Job::create($data);
+            $this->syncSkills($job, $request);
+
+            return $job;
+        });
+
+        return redirect()
+            ->route('employer.jobs.show', $job)
+            ->with('success', 'Job post created successfully.');
+    }
+
+    public function show(Request $request, Job $job): View
+    {
+        $this->authorizeJob($request, $job);
+
+        $job->load([
+            'company',
+            'category',
+            'jobType',
+            'workSetup',
+            'experienceLevel',
+            'educationLevel',
+            'city',
+            'skills',
+        ])->loadCount('applications');
+
+        return view('employer.jobs.show', compact('job'));
+    }
+
+    public function edit(Request $request, Job $job): View
+    {
+        $this->authorizeJob($request, $job);
+
+        $job->load('skills');
+
+        return view('employer.jobs.edit', array_merge(
+            ['company' => $job->company, 'job' => $job],
+            $this->formData()
+        ));
+    }
+
+    public function update(SaveJobRequest $request, Job $job): RedirectResponse
+    {
+        $this->authorizeJob($request, $job);
+
+        DB::transaction(function () use ($request, $job): void {
+            $data = $this->jobData($request);
+            $data['slug'] = $this->uniqueSlug(
+                $request->validated('title'),
+                $job->id
+            );
+
+            if (
+                $data['status'] === 'published' &&
+                ! $job->published_at
+            ) {
+                $data['published_at'] = now();
+            }
+
+            if ($job->isDirty('title') || $request->boolean('resubmit_for_approval')) {
+                $data['approval_status'] = 'pending';
+                $data['approved_by'] = null;
+                $data['approved_at'] = null;
+                $data['rejection_reason'] = null;
+            }
+
+            $job->update($data);
+            $this->syncSkills($job, $request);
+        });
+
+        return redirect()
+            ->route('employer.jobs.show', $job)
+            ->with('success', 'Job post updated successfully.');
+    }
+
+    public function destroy(Request $request, Job $job): RedirectResponse
+    {
+        $this->authorizeJob($request, $job);
+
+        abort_if(
+            $job->applications()->exists(),
+            422,
+            'This job cannot be deleted because it already has applications.'
+        );
+
+        $job->delete();
+
+        return redirect()
+            ->route('employer.jobs.index')
+            ->with('success', 'Job post deleted successfully.');
+    }
+
+    private function company(Request $request)
+    {
+        $company = $request->user()->employerProfile?->company;
+
+        abort_unless(
+            $company,
+            403,
+            'Please complete your company profile before managing jobs.'
+        );
+
+        return $company;
+    }
+
+    private function authorizeJob(Request $request, Job $job): void
+    {
+        abort_unless(
+            $job->company_id === $request->user()->employerProfile?->company_id,
+            403
+        );
+    }
+
+    private function jobData(SaveJobRequest $request): array
+    {
+        $data = $request->safe()->except([
+            'skills',
+            'resubmit_for_approval',
+        ]);
+
+        $data['show_salary'] = $request->boolean('show_salary');
+        $data['is_featured'] = $request->boolean('is_featured');
+        $data['is_urgent'] = $request->boolean('is_urgent');
+        $data['is_confidential'] = $request->boolean('is_confidential');
+
+        return $data;
+    }
+
+    private function syncSkills(Job $job, SaveJobRequest $request): void
+    {
+        $skills = collect($request->validated('skills', []))
+            ->filter()
+            ->mapWithKeys(fn ($skillId) => [
+                $skillId => [
+                    'is_required' => true,
+                    'minimum_years' => null,
+                ],
+            ])
+            ->all();
+
+        $job->skills()->sync($skills);
+    }
+
+    private function formData(): array
+    {
+        return [
+            'categories' => JobCategory::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(),
+            'jobTypes' => JobType::query()
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get(),
+            'workSetups' => WorkSetup::query()
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get(),
+            'experienceLevels' => ExperienceLevel::query()
+                ->orderBy('sort_order')
+                ->get(),
+            'educationLevels' => EducationLevel::query()
+                ->orderBy('sort_order')
+                ->get(),
+            'cities' => City::query()
+                ->with('region')
+                ->orderBy('name')
+                ->get(),
+            'skills' => Skill::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(),
+        ];
+    }
+
+    private function uniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title);
+        $slug = $base;
+        $counter = 2;
+
+        while (
+            Job::query()
+                ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
+                ->where('slug', $slug)
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $slug;
+    }
+
+    private function referenceNumber(): string
+    {
+        do {
+            $reference = 'JOB-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+        } while (Job::where('reference_no', $reference)->exists());
+
+        return $reference;
+    }
+}

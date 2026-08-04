@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers\Applicant;
+
+use App\Http\Controllers\Controller;
+use App\Models\Job;
+use App\Models\SavedJob;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class SavedJobController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $savedJobs = $request->user()
+            ->savedJobs()
+            ->with([
+                'job.company',
+                'job.category',
+                'job.jobType',
+                'job.workSetup',
+                'job.location',
+            ])
+            ->latest()
+            ->paginate(12);
+
+        return view('applicant.saved-jobs.index', compact('savedJobs'));
+    }
+
+    public function store(Request $request, Job $job): RedirectResponse
+    {
+        $request->user()->savedJobs()->firstOrCreate([
+            'job_id' => $job->id,
+        ]);
+
+        return back()->with('success', 'Job saved successfully.');
+    }
+
+    public function destroy(Request $request, SavedJob $savedJob): RedirectResponse
+    {
+        abort_unless($savedJob->user_id === $request->user()->id, 403);
+
+        $savedJob->delete();
+
+        return back()->with('success', 'Job removed from saved jobs.');
+    }
+}
