@@ -12,6 +12,7 @@
 
 <section class="relative z-10 -mt-8 pb-24">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
+        {{-- Search / Filters --}}
         <form
             action="{{ request()->url() }}"
             method="GET"
@@ -64,58 +65,177 @@
                     @endforeach
                 </select>
 
-                <button class="min-h-14 rounded-2xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-6 text-sm font-extrabold text-white shadow-lg shadow-brand-900/20">
+                <button
+                    type="submit"
+                    class="min-h-14 rounded-2xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-6 text-sm font-extrabold text-white shadow-lg shadow-brand-900/20 transition hover:-translate-y-0.5"
+                >
                     Search
                 </button>
             </div>
-            
         </form>
 
-        <div class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h2 class="font-display text-2xl font-extrabold text-slate-900">
-                    Available Opportunities
-                </h2>
+        @php
+            $isApplicant = auth()->check() && auth()->user()->isApplicant();
 
-                <p class="mt-1 text-sm text-slate-500">
-                    {{ number_format($jobs->total()) }} job{{ $jobs->total() === 1 ? '' : 's' }} found
-                </p>
+            $pageJobs = $jobs->getCollection();
+
+            if ($isApplicant) {
+                // Highest-matching jobs on the current page are shown first.
+                $rankedJobs = $pageJobs->sortByDesc(function ($job) {
+                    return (float) ($job->current_match?->match_score ?? 0);
+                })->values();
+
+                // Recommended = every job with at least 15% match.
+                // $rankedJobs is already sorted from highest to lowest match score.
+                $recommendedJobs = $rankedJobs
+                    ->filter(function ($job) {
+                        return (float) ($job->current_match?->match_score ?? 0) >= 15;
+                    })
+                    ->values();
+
+                $recommendedIds = $recommendedJobs->pluck('id')->all();
+
+                // Remaining jobs are placed under "You may also like these jobs".
+                $otherJobs = $rankedJobs
+                    ->reject(function ($job) use ($recommendedIds) {
+                        return in_array($job->id, $recommendedIds, true);
+                    })
+                    ->values();
+            } else {
+                $recommendedJobs = collect();
+                $otherJobs = $pageJobs;
+            }
+        @endphp
+
+        {{-- Applicant Personalized Recommendations --}}
+        @if ($isApplicant && $recommendedJobs->isNotEmpty())
+            <section class="mt-10">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <div class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[.16em] text-brand-700">
+                            <i data-lucide="sparkles" class="size-4"></i>
+                            Personalized matches
+                        </div>
+
+                        <h2 class="mt-3 font-display text-3xl font-extrabold text-slate-900">
+                            Recommended Jobs For You
+                        </h2>
+
+                        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                            Jobs with at least a 15% match are recommended and ranked from your strongest match downward.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($recommendedJobs as $job)
+                        @php
+                            $match = $job->current_match;
+                            $score = (float) ($match?->match_score ?? 0);
+                            $isStrongApplicant = $score >= 75;
+                            $isVeryStrongApplicant = $score >= 90;
+                        @endphp
+
+                        <div class="relative">
+                            {{-- Applicant strength badge is visually attached to the job card.
+                                 Match percentage is intentionally not displayed. --}}
+                            @if ($isVeryStrongApplicant)
+                                <div class="absolute -top-3 left-6 z-20 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-lg">
+                                    <i data-lucide="badge-check" class="size-3.5"></i>
+                                    Top Applicant
+                                </div>
+                            @elseif ($isStrongApplicant)
+                                <div class="absolute -top-3 left-6 z-20 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-lg">
+                                    <i data-lucide="badge-check" class="size-3.5"></i>
+                                    Strong Applicant
+                                </div>
+                            @elseif (($match?->match_score ?? 0) >= 15)
+                                <!-- <div class="absolute -top-3 left-6 z-20 inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-lg">
+                                    <i data-lucide="sparkles" class="size-3.5"></i>
+                                    Recommended for You
+                                </div> -->
+                            @endif
+
+                            <x-public-job-card :job="$job" />
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- Remaining / General Jobs --}}
+        <section class="{{ $isApplicant && $recommendedJobs->isNotEmpty() ? 'mt-14 border-t border-slate-200 pt-12' : 'mt-10' }}">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="font-display text-2xl font-extrabold text-slate-900">
+                        @if ($isApplicant && $recommendedJobs->isNotEmpty())
+                            You May Also Like These Jobs
+                        @else
+                            Available Opportunities
+                        @endif
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-500">
+                        @if ($isApplicant && $recommendedJobs->isNotEmpty())
+                            Explore more opportunities that may also fit your interests and career goals.
+                        @else
+                            {{ number_format($jobs->total()) }} job{{ $jobs->total() === 1 ? '' : 's' }} found
+                        @endif
+                    </p>
+                </div>
+
+                @if (request()->hasAny(['keyword', 'category', 'job_type', 'work_setup']))
+                    <a
+                        href="{{ request()->url() }}"
+                        class="inline-flex items-center gap-2 text-sm font-bold text-brand-600"
+                    >
+                        <i data-lucide="rotate-ccw" class="size-4"></i>
+                        Clear filters
+                    </a>
+                @endif
             </div>
 
-            @if (request()->hasAny(['keyword', 'category', 'job_type', 'work_setup']))
-                <a
-                    href="{{ request()->url() }}"
-                    class="inline-flex items-center gap-2 text-sm font-bold text-brand-600"
-                >
-                    <i data-lucide="rotate-ccw" class="size-4"></i>
-                    Clear filters
-                </a>
+            @if ($otherJobs->isNotEmpty())
+                <div class="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($otherJobs as $job)
+                        @php
+                            $match = $isApplicant ? $job->current_match : null;
+                            $score = (float) ($match?->match_score ?? 0);
+                            $isStrongApplicant = $isApplicant && $score >= 75;
+                            $isVeryStrongApplicant = $isApplicant && $score >= 90;
+                        @endphp
+
+                        <div class="relative">
+                            <x-public-job-card :job="$job" />
+                        </div>
+                    @endforeach
+                </div>
+            @elseif (! $isApplicant || $recommendedJobs->isEmpty())
+                <div class="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+                    <span class="mx-auto grid size-20 place-items-center rounded-full bg-brand-50 text-brand-600">
+                        <i data-lucide="search-x" class="size-9"></i>
+                    </span>
+
+                    <h3 class="mt-5 font-display text-2xl font-extrabold">
+                        No jobs found
+                    </h3>
+
+                    <p class="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500">
+                        Try changing your keywords or filters to discover more opportunities.
+                    </p>
+                </div>
+            @else
+                <div class="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+                    <p class="text-sm font-semibold text-slate-500">
+                        You're already seeing the best matching jobs available on this page.
+                    </p>
+                </div>
             @endif
-        </div>
+        </section>
 
-        @if ($jobs->isNotEmpty())
-            <div class="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                @foreach ($jobs as $job)
-                    <x-public-job-card :job="$job" />
-                @endforeach
-            </div>
-
+        @if ($jobs->hasPages())
             <div class="mt-10">
                 {{ $jobs->links() }}
-            </div>
-        @else
-            <div class="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-                <span class="mx-auto grid size-20 place-items-center rounded-full bg-brand-50 text-brand-600">
-                    <i data-lucide="search-x" class="size-9"></i>
-                </span>
-
-                <h3 class="mt-5 font-display text-2xl font-extrabold">
-                    No jobs found
-                </h3>
-
-                <p class="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-500">
-                    Try changing your keywords or filters to discover more opportunities.
-                </p>
             </div>
         @endif
     </div>

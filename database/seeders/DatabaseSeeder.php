@@ -21,6 +21,11 @@ class DatabaseSeeder extends Seeder
             WorkSetupSeeder::class,
             ExperienceLevelSeeder::class,
             EducationLevelSeeder::class,
+            SkillSeeder::class,
+            ApplicationEmailSettingSeeder::class,
+            // EducationSeeder::class,
+            SeminarSeeder::class,
+            SiteSettingSeeder::class,
         ]);
     }
 }

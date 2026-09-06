@@ -38,6 +38,59 @@
             </div>
         </section>
 
+        {{-- Selected Job Skills --}}
+        <section class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="grid size-9 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                            <i data-lucide="badge-check" class="size-4"></i>
+                        </span>
+                        <h2 class="font-display text-2xl font-extrabold">Job Skills</h2>
+                    </div>
+                    <p class="mt-2 text-sm text-slate-500">
+                        Skills selected as relevant requirements for this job post.
+                    </p>
+                </div>
+
+                <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700">
+                    <i data-lucide="check-circle-2" class="size-3.5"></i>
+                    {{ $job->skills->count() }} Selected
+                </span>
+            </div>
+
+            @if ($job->skills->isNotEmpty())
+                <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($job->skills->sortBy('name') as $skill)
+                        <div class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                                <i data-lucide="check" class="size-4"></i>
+                            </span>
+
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-extrabold text-slate-900">
+                                    {{ $skill->name }}
+                                </p>
+                                <p class="mt-1 text-xs text-slate-400">
+                                    Selected Skill
+                                </p>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+                    <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-slate-400 shadow-sm">
+                        <i data-lucide="list-checks" class="size-5"></i>
+                    </span>
+                    <p class="mt-3 text-sm font-extrabold text-slate-700">No skills selected</p>
+                    <p class="mt-1 text-xs text-slate-500">
+                        Edit this job post to add relevant skills.
+                    </p>
+                </div>
+            @endif
+        </section>
+
         @foreach ([
             ['Job Description', $job->description],
             ['Responsibilities', $job->responsibilities],

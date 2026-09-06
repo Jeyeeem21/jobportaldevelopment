@@ -28,6 +28,7 @@
                 ['route' => 'applicant.saved-jobs.index', 'icon' => 'bookmark', 'label' => 'Saved Jobs'],
                 ['route' => 'applicant.seminars.index', 'icon' => 'calendar', 'label' => 'Seminars'],
                 ['route' => 'applicant.resumes.index', 'icon' => 'file-user', 'label' => 'My Resumes'],
+                ['route' => 'applicant.skills.index', 'icon' => 'sparkles', 'label' => 'My Skills'],
                 ['route' => 'applicant.profile.edit', 'icon' => 'user-round', 'label' => 'Profile'],
                 ['route' => 'applicant.settings.edit', 'icon' => 'settings', 'label' => 'Account Settings'],
             ];

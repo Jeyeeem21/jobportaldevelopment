@@ -46,6 +46,11 @@ use App\Http\Controllers\Admin\SeminarCertificateController as AdminSeminarCerti
 use App\Http\Controllers\Applicant\SeminarCertificateController as ApplicantSeminarCertificateController;
 use App\Http\Controllers\Public\CertificateVerificationController;
 
+
+use App\Http\Controllers\Applicant\SkillController as ApplicantSkillController;
+use App\Http\Controllers\Applicant\RecommendedJobController;
+use App\Http\Controllers\Employer\JobSkillController;
+
 Route::get(
     '/certificates/verify/{certificateNumber}',
     [CertificateVerificationController::class, 'show']
@@ -229,6 +234,8 @@ Route::middleware('auth')->group(function () {
                 ->name('settings.edit');
             Route::put('/settings/password', [EmployerSettingsController::class, 'updatePassword'])
                 ->name('settings.password');
+            Route::get('/jobs/{job}/skills',[JobSkillController::class,'edit'])->name('jobs.skills.edit');
+            Route::put('/jobs/{job}/skills',[JobSkillController::class,'update'])->name('jobs.skills.update');
         });
 
     Route::prefix('applicant')
@@ -302,6 +309,10 @@ Route::middleware('auth')->group(function () {
                 [SeminarRegistrationController::class, 'cancel']
             )->name('seminars.cancel');
             Route::get('/seminar-registrations/{registration}/certificate',[ApplicantSeminarCertificateController::class,'download'])->name('seminars.certificate.download');
+            Route::get('/skills',[ApplicantSkillController::class,'index'])->name('skills.index');
+            Route::post('/skills',[ApplicantSkillController::class,'store'])->name('skills.store');
+            Route::delete('/skills/{applicantSkill}',[ApplicantSkillController::class,'destroy'])->name('skills.destroy');
+            Route::get('/recommended-jobs',[RecommendedJobController::class,'index'])->name('jobs.recommended');
         });
 });
 

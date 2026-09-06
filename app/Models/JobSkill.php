@@ -2,36 +2,24 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class JobSkill extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
-        'job_id',
-        'skill_id',
-        'is_required',
-        'minimum_years',
+        'job_id','skill_id','is_required','weight',
+        'minimum_proficiency','minimum_years_experience',
     ];
 
     protected function casts(): array
     {
         return [
             'is_required' => 'boolean',
-            'minimum_years' => 'integer',
+            'weight' => 'integer',
+            'minimum_years_experience' => 'decimal:2',
         ];
     }
 
-    public function job(): BelongsTo
-    {
-        return $this->belongsTo(Job::class);
-    }
-
-    public function skill(): BelongsTo
-    {
-        return $this->belongsTo(Skill::class);
-    }
+    public function job() { return $this->belongsTo(Job::class); }
+    public function skill() { return $this->belongsTo(Skill::class); }
 }

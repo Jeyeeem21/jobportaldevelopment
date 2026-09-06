@@ -1,5 +1,5 @@
 @import "tailwindcss";
-
+@import './job-skills.css';
 @source "../views/**/*.blade.php";
 @source "../js/**/*.js";
 @source "../../storage/framework/views/*.php";
@@ -29,5 +29,110 @@
 }
 
 body {
+    background: #f8fafc;
+}
+/* Main Choices container */
+.choices {
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+}
+
+/* Same height/style as normal dropdown */
+.choices__inner {
+    min-height: 52px !important;
+    height: 52px !important;
+
+    display: flex !important;
+    align-items: center !important;
+
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem !important;
+    background: #f8fafc !important;
+
+    padding: 0 1rem !important;
+
+    font-size: 0.875rem !important;
+}
+
+/* FIX: vertically center selected text */
+.choices__list--single {
+    width: 100% !important;
+
+    display: flex !important;
+    align-items: center !important;
+
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Selected text */
+.choices__list--single .choices__item {
+    display: flex !important;
+    align-items: center !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    line-height: 1.25rem !important;
+
+    color: #0f172a !important;
+    font-size: 0.875rem !important;
+}
+
+/* Arrow */
+.choices[data-type*="select-one"]::after {
+    right: 18px !important;
+    top: 50% !important;
+    margin-top: -2.5px !important;
+}
+
+/* Focus */
+.choices.is-focused .choices__inner,
+.choices.is-open .choices__inner {
+    border-color: #8b5cf6 !important;
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.10);
+}
+
+/* Dropdown */
+.choices__list--dropdown,
+.choices__list[aria-expanded] {
+    margin-top: 6px !important;
+
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem !important;
+
+    overflow: hidden;
+
+    background: #ffffff;
+
+    box-shadow: 0 15px 35px rgba(15, 23, 42, 0.12);
+}
+
+/* Search input */
+.choices__list--dropdown .choices__input,
+.choices__list[aria-expanded] .choices__input {
+    width: calc(100% - 24px);
+
+    margin: 12px;
+
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 0.75rem !important;
+
+    padding: 10px 12px;
+
+    background: #f8fafc;
+
+    font-size: 0.875rem;
+}
+
+/* Dropdown options */
+.choices__list--dropdown .choices__item,
+.choices__list[aria-expanded] .choices__item {
+    padding: 12px 16px;
+    font-size: 0.875rem;
+}
+
+.choices__list--dropdown .choices__item--selectable.is-highlighted,
+.choices__list[aria-expanded] .choices__item--selectable.is-highlighted {
     background: #f8fafc;
 }

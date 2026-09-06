@@ -4,18 +4,23 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Job;
+use App\Models\JobApplication;
 use App\Models\JobCategory;
 use App\Models\JobType;
 use App\Models\WorkSetup;
+use App\Services\SkillMatchingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
-use App\Models\JobApplication;
-
 
 class JobController extends Controller
 {
+    public function __construct(
+        private readonly SkillMatchingService $matching
+    ) {
+    }
+
     public function index(Request $request): View
     {
         $jobs = $this->baseQuery()
@@ -36,52 +41,45 @@ class JobController extends Controller
                         });
                 });
             })
-
             ->when($request->filled('location'), function (Builder $query) use ($request) {
                 $location = trim((string) $request->location);
-
                 $query->where('location', 'like', "%{$location}%");
             })
-
             ->when($request->filled('category'), function (Builder $query) use ($request) {
                 $query->whereHas('category', function (Builder $categoryQuery) use ($request) {
                     $categoryQuery->where('slug', $request->category);
                 });
             })
-
             ->when($request->filled('job_type'), function (Builder $query) use ($request) {
                 $query->whereHas('jobType', function (Builder $jobTypeQuery) use ($request) {
                     $jobTypeQuery->where('slug', $request->job_type);
                 });
             })
-
             ->when($request->filled('work_setup'), function (Builder $query) use ($request) {
                 $query->whereHas('workSetup', function (Builder $workSetupQuery) use ($request) {
                     $workSetupQuery->where('slug', $request->work_setup);
                 });
             })
-
             ->latest('published_at')
             ->paginate(12)
             ->withQueryString();
+
+        $jobs = $this->attachApplicantMatches($jobs, $request);
 
         return view('jobs.index', [
             'pageTitle' => 'Find Jobs',
             'pageDescription' => 'Explore opportunities from trusted employers and find a role that matches your goals.',
             'jobs' => $jobs,
-
             'categories' => JobCategory::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
-
             'jobTypes' => JobType::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
-
             'workSetups' => WorkSetup::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
@@ -97,6 +95,8 @@ class JobController extends Controller
             ->latest('published_at')
             ->paginate(12)
             ->withQueryString();
+
+        $jobs = $this->attachApplicantMatches($jobs, $request);
 
         return view('jobs.index', [
             'pageTitle' => 'Featured Jobs',
@@ -117,6 +117,8 @@ class JobController extends Controller
             ->latest('published_at')
             ->paginate(12)
             ->withQueryString();
+
+        $jobs = $this->attachApplicantMatches($jobs, $request);
 
         return view('jobs.index', [
             'pageTitle' => 'Remote Jobs',
@@ -198,6 +200,40 @@ class JobController extends Controller
         ));
     }
 
+    private function attachApplicantMatches(
+        LengthAwarePaginator $jobs,
+        Request $request
+    ): LengthAwarePaginator {
+        $applicant = $request->user();
+
+        if (! $applicant || ! $applicant->isApplicant()) {
+            return $jobs;
+        }
+
+        // Load the applicant skills once. SkillMatchingService::calculate()
+        // will then reuse the already-loaded relationship.
+        $applicant->loadMissing('applicantSkills.skill');
+
+        $collection = $jobs
+            ->getCollection()
+            ->map(function (Job $job) use ($applicant) {
+                $job->current_match = $this->matching->calculateAndStore(
+                    $job,
+                    $applicant
+                );
+
+                return $job;
+            })
+            ->sortByDesc(function (Job $job) {
+                return (float) ($job->current_match?->match_score ?? 0);
+            })
+            ->values();
+
+        $jobs->setCollection($collection);
+
+        return $jobs;
+    }
+
     private function baseQuery(): Builder
     {
         return Job::query()
@@ -206,7 +242,7 @@ class JobController extends Controller
                 'category',
                 'jobType',
                 'workSetup',
-                'city',
+                'jobSkills.skill',
             ])
             ->where('status', 'published')
             ->where('approval_status', 'approved')
