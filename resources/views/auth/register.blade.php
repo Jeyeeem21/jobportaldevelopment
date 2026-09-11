@@ -150,6 +150,49 @@
             </div>
         </fieldset>
 
+        {{-- Applicant-only Google registration --}}
+        <div
+            x-cloak
+            x-show="role === 'applicant'"
+            x-transition
+            class="rounded-2xl border border-blue-100 bg-blue-50/60 p-4"
+        >
+            <p class="text-sm font-bold text-slate-800">
+                Faster applicant registration
+            </p>
+
+            <p class="mt-1 text-xs leading-5 text-slate-500">
+                Create or access your applicant account using your Google account.
+            </p>
+
+            <a
+                href="{{ route('auth.google.redirect') }}"
+                class="mt-4 flex min-h-13 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-5 text-sm font-extrabold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50"
+            >
+                <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.07H12v3.92h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.38Z"/>
+                    <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.39l-3.24-2.51c-.9.6-2.05.96-3.38.96-2.61 0-4.82-1.76-5.61-4.13H3.04v2.6A10 10 0 0 0 12 22Z"/>
+                    <path fill="#FBBC05" d="M6.39 13.93A6 6 0 0 1 6.08 12c0-.67.11-1.32.31-1.93v-2.6H3.04A10 10 0 0 0 2 12c0 1.61.38 3.14 1.04 4.53l3.35-2.6Z"/>
+                    <path fill="#EA4335" d="M12 5.94c1.47 0 2.79.51 3.83 1.5l2.87-2.88C16.97 2.95 14.7 2 12 2a10 10 0 0 0-8.96 5.47l3.35 2.6C7.18 7.7 9.39 5.94 12 5.94Z"/>
+                </svg>
+
+                Continue with Google
+            </a>
+
+            <div class="my-4 flex items-center gap-3">
+                <span class="h-px flex-1 bg-blue-100"></span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    or complete the form
+                </span>
+                <span class="h-px flex-1 bg-blue-100"></span>
+            </div>
+
+            <p class="text-[11px] leading-5 text-slate-400">
+                Google registration always creates an Applicant account. Employer accounts must use the regular registration form.
+            </p>
+        </div>
+
+
         <div class="grid gap-5 sm:grid-cols-2">
             <div>
                 <label for="first_name" class="mb-2 block text-sm font-bold text-slate-700">

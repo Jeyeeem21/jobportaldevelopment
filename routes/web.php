@@ -51,7 +51,21 @@ use App\Http\Controllers\Public\CertificateVerificationController;
 use App\Http\Controllers\Applicant\SkillController as ApplicantSkillController;
 use App\Http\Controllers\Applicant\RecommendedJobController;
 use App\Http\Controllers\Employer\JobSkillController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 
+Route::middleware('guest')->group(function () {
+
+    Route::get(
+        '/auth/google',
+        [GoogleAuthController::class, 'redirect']
+    )->name('auth.google.redirect');
+
+    Route::get(
+        '/auth/google/callback',
+        [GoogleAuthController::class, 'callback']
+    )->name('auth.google.callback');
+
+});
 Route::get(
     '/certificates/verify/{certificateNumber}',
     [CertificateVerificationController::class, 'show']
