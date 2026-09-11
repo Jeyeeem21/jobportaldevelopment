@@ -109,7 +109,7 @@
                         <input name="registration_number" value="{{ old('registration_number', $company?->registration_number) }}" class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm">
                     </div>
 
-                    <div>
+                    <!-- <div>
                         <label class="mb-2 block text-sm font-bold">Country</label>
                         <select name="country_id" class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm">
                             <option value="">Select country</option>
@@ -117,9 +117,9 @@
                                 <option value="{{ $country->id }}" @selected((string) old('country_id', $company?->country_id) === (string) $country->id)>{{ $country->name }}</option>
                             @endforeach
                         </select>
-                    </div>
+                    </div> -->
 
-                    <div>
+                    <!-- <div>
                         <label class="mb-2 block text-sm font-bold">City</label>
                         <select name="city_id" class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm">
                             <option value="">Select city</option>
@@ -127,7 +127,7 @@
                                 <option value="{{ $city->id }}" @selected((string) old('city_id', $company?->city_id) === (string) $city->id)>{{ $city->name }}</option>
                             @endforeach
                         </select>
-                    </div>
+                    </div> -->
 
                     <div class="sm:col-span-2">
                         <label class="mb-2 block text-sm font-bold">Address</label>

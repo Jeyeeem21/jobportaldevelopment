@@ -28,11 +28,12 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Admin\JobController as AdminJobController;
+use App\Http\Controllers\Admin\JobCreateController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\LookupController;
-
+use App\Http\Controllers\Admin\QuickCompanyController;
 use App\Http\Controllers\Applicant\JobApplicationController;
 use App\Http\Controllers\Auth\ForgotPasswordOtpController;
 
@@ -161,9 +162,39 @@ Route::middleware('auth')->group(function () {
             Route::get('/companies/{company}', [AdminCompanyController::class, 'show'])->name('companies.show');
             Route::patch('/companies/{company}/status', [AdminCompanyController::class, 'updateStatus'])->name('companies.status');
 
-            Route::get('/jobs', [AdminJobController::class, 'index'])->name('jobs.index');
-            Route::get('/jobs/{job}', [AdminJobController::class, 'show'])->name('jobs.show');
-            Route::patch('/jobs/{job}/approval', [AdminJobController::class, 'updateApproval'])->name('jobs.approval');
+            Route::post(
+                'companies/quick-store',
+                [QuickCompanyController::class, 'store']
+            )->name('companies.quick-store');
+
+            Route::get(
+                '/jobs',
+                [AdminJobController::class, 'index']
+            )->name('jobs.index');
+
+
+            Route::get(
+                '/jobs/create',
+                [JobCreateController::class, 'create']
+            )->name('jobs.create');
+
+
+            Route::post(
+                '/jobs',
+                [JobCreateController::class, 'store']
+            )->name('jobs.store');
+
+
+            Route::get(
+                '/jobs/{job}',
+                [AdminJobController::class, 'show']
+            )->name('jobs.show');
+
+
+            Route::patch(
+                '/jobs/{job}/approval',
+                [AdminJobController::class, 'updateApproval']
+            )->name('jobs.approval');
 
             Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
             Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
@@ -201,6 +232,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/seminars/{seminar}/certificate/retry-failed',[AdminSeminarCertificateController::class,'retryFailed'])->name('seminars.certificates.retry-failed');
             Route::get('/certificates/verify/{certificateNumber}',[CertificateVerificationController::class,'show'])->name('certificates.verify');
 
+            
         });
 
     

@@ -211,7 +211,7 @@
             <h2 class="font-display text-2xl font-extrabold">Location and Preferences</h2>
 
             <div class="mt-7 grid gap-5 sm:grid-cols-2">
-                <div>
+                <!-- <div>
                     <label for="country_id" class="mb-2 block text-sm font-bold text-slate-700">Country</label>
                     <select id="country_id" name="country_id" class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100">
                         <option value="">Select country</option>
@@ -231,7 +231,7 @@
                             </option>
                         @endforeach
                     </select>
-                </div>
+                </div> -->
 
                 <div class="sm:col-span-2">
                     <label for="address" class="mb-2 block text-sm font-bold text-slate-700">Address</label>

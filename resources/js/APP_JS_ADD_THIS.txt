@@ -1,0 +1,4 @@
+Add these lines to resources/js/app.js:
+
+import './admin-job-skills';
+import './admin-job-company';

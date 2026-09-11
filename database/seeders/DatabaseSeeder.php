@@ -26,6 +26,8 @@ class DatabaseSeeder extends Seeder
             // EducationSeeder::class,
             SeminarSeeder::class,
             SiteSettingSeeder::class,
+            IndustrySeeder::class,
+            CompanySizeSeeder::class,
         ]);
     }
 }

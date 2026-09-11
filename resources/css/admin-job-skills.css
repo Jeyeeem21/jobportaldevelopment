@@ -1,0 +1,94 @@
+/* Job Posting - searchable multi-select skills */
+.job-skills-choices {
+    margin: 0 !important;
+    width: 100% !important;
+}
+
+.job-skills-choices .choices__inner {
+    min-height: 52px !important;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem !important;
+    background: #f8fafc !important;
+    padding: 7px 12px !important;
+    font-size: .875rem !important;
+}
+
+.job-skills-choices.is-focused .choices__inner,
+.job-skills-choices.is-open .choices__inner {
+    border-color: #8b5cf6 !important;
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, .10) !important;
+}
+
+.job-skills-choices .choices__list--multiple {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+}
+
+.job-skills-choices .choices__list--multiple .choices__item {
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 9999px !important;
+    background: #ede9fe !important;
+    padding: 6px 10px !important;
+    color: #6d28d9 !important;
+    font-size: .75rem !important;
+    font-weight: 700 !important;
+}
+
+.job-skills-choices .choices__list--multiple .choices__button {
+    margin-left: 7px !important;
+    border-left: 0 !important;
+    opacity: .65 !important;
+}
+
+.job-skills-choices .choices__input {
+    min-width: 160px !important;
+    margin: 0 !important;
+    padding: 7px 4px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    font-size: .875rem !important;
+}
+
+.job-skills-choices .choices__list--dropdown,
+.job-skills-choices .choices__list[aria-expanded] {
+    margin-top: 6px !important;
+    overflow: hidden;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem !important;
+    background: #fff !important;
+    box-shadow: 0 15px 35px rgba(15, 23, 42, .12) !important;
+    z-index: 50 !important;
+}
+
+.job-skills-choices .choices__list--dropdown .choices__input,
+.job-skills-choices .choices__list[aria-expanded] .choices__input {
+    width: calc(100% - 24px) !important;
+    min-width: 0 !important;
+    margin: 12px !important;
+    padding: 10px 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: .75rem !important;
+    background: #f8fafc !important;
+}
+
+.job-skills-choices .choices__list--dropdown .choices__item,
+.job-skills-choices .choices__list[aria-expanded] .choices__item {
+    padding: 11px 16px !important;
+    font-size: .875rem !important;
+}
+
+.job-skills-choices .choices__list--dropdown .choices__item--selectable.is-highlighted,
+.job-skills-choices .choices__list[aria-expanded] .choices__item--selectable.is-highlighted {
+    background: #f8fafc !important;
+}

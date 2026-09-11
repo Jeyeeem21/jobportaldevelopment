@@ -25,7 +25,6 @@
                 ['admin.dashboard', 'admin.dashboard', 'layout-dashboard', 'Dashboard'],
                 ['admin.users.index', 'admin.users.*', 'users-round', 'Users'],
                 ['admin.companies.index', 'admin.companies.*', 'building-2', 'Companies'],
-                ['admin.jobs.index', 'admin.jobs.*', 'briefcase-business', 'Job Posts'],
                 ['admin.applications.index', 'admin.applications.*', 'file-check-2', 'Applications'],
                 ['admin.seminars.index', 'admin.seminars.*', 'calendar', 'Seminars'],
             ];
@@ -68,6 +67,61 @@
                     {{ $label }}
                 </a>
             @endforeach
+        </div>
+
+
+        {{-- Job Management --}}
+        <div
+            x-data="{ open: {{ request()->routeIs('admin.jobs.*') ? 'true' : 'false' }} }"
+            class="mt-2"
+        >
+            <button
+                type="button"
+                @click="open = !open"
+                class="flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-semibold transition
+                    {{ request()->routeIs('admin.jobs.*')
+                        ? 'bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white shadow-lg shadow-brand-900/30'
+                        : 'text-slate-300 hover:bg-white/10 hover:text-white' }}"
+            >
+                <span class="flex items-center gap-3">
+                    <i data-lucide="briefcase-business" class="size-5"></i>
+                    Job Management
+                </span>
+
+                <i
+                    data-lucide="chevron-down"
+                    class="size-4 transition-transform"
+                    :class="open ? 'rotate-180' : ''"
+                ></i>
+            </button>
+
+            <div
+                x-show="open"
+                x-collapse
+                class="mt-1 grid gap-1 pl-3"
+            >
+                <a
+                    href="{{ route('admin.jobs.index') }}"
+                    class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
+                        {{ request()->routeIs('admin.jobs.index', 'admin.jobs.show', 'admin.jobs.edit')
+                            ? 'bg-white/10 text-white'
+                            : 'text-slate-300 hover:bg-white/10 hover:text-white' }}"
+                >
+                    <i data-lucide="list" class="size-4"></i>
+                    All Job Posts
+                </a>
+
+                <a
+                    href="{{ route('admin.jobs.create') }}"
+                    class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
+                        {{ request()->routeIs('admin.jobs.create')
+                            ? 'bg-white/10 text-white'
+                            : 'text-slate-300 hover:bg-white/10 hover:text-white' }}"
+                >
+                    <i data-lucide="circle-plus" class="size-4"></i>
+                    Add Job Listing
+                </a>
+            </div>
         </div>
 
         <div

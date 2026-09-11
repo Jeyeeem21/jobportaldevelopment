@@ -78,7 +78,11 @@ class SeminarController extends Controller
             'activeRegistrations as registrations_count',
         ]);
 
-        return view('admin.seminars.show', compact('seminar'));
+        $registration = SeminarRegistration::query()
+            ->where('seminar_id', $seminar->id)
+            ->get();
+
+        return view('admin.seminars.show', compact('seminar', 'registration'));
     }
 
     public function edit(Seminar $seminar): View
