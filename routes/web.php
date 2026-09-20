@@ -34,6 +34,7 @@ use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\LookupController;
 use App\Http\Controllers\Admin\QuickCompanyController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Applicant\JobApplicationController;
 use App\Http\Controllers\Auth\ForgotPasswordOtpController;
 
@@ -52,6 +53,9 @@ use App\Http\Controllers\Applicant\SkillController as ApplicantSkillController;
 use App\Http\Controllers\Applicant\RecommendedJobController;
 use App\Http\Controllers\Employer\JobSkillController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Employer\TalentSearchController as EmployerTalentSearchController;
+use App\Http\Controllers\Admin\TalentSearchController as AdminTalentSearchController;
+use App\Http\Controllers\TalentResumeController;
 
 Route::middleware('guest')->group(function () {
 
@@ -158,6 +162,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardRedirectController::class)
         ->name('dashboard');
+    Route::get('/talent-resumes/{resume}/download', [TalentResumeController::class, 'download'])
+        ->name('talents.resumes.download');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
@@ -167,6 +173,19 @@ Route::middleware('auth')->group(function () {
         ->middleware(['auth', 'role:admin'])
         ->group(function () {
             Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/talents', [AdminTalentSearchController::class, 'index'])->name('talents.index');
+            Route::get('/talents/{applicant}', [AdminTalentSearchController::class, 'show'])->name('talents.show');
+
+            // Community Impact Reports
+            Route::prefix('reports')->name('reports.')->group(function () {
+                Route::get('/', [ReportController::class, 'index'])->name('index');
+                Route::get('/companies', [ReportController::class, 'companies'])->name('companies');
+                Route::get('/youth', [ReportController::class, 'youth'])->name('youth');
+                Route::get('/jobs', [ReportController::class, 'jobs'])->name('jobs');
+                Route::get('/seminars', [ReportController::class, 'seminars'])->name('seminars');
+                Route::get('/export/excel', [ReportController::class, 'exportExcel'])->name('export.excel');
+                Route::get('/export/pdf', [ReportController::class, 'exportPdf'])->name('export.pdf');
+            });
 
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
             Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
@@ -233,6 +252,12 @@ Route::middleware('auth')->group(function () {
             Route::delete('/lookups/{type}/{id}', [LookupController::class, 'destroy'])
                 ->name('lookups.destroy');
             Route::resource('seminars', AdminSeminarController::class);
+            Route::get('/seminars/{seminar}/attendance', [AdminSeminarController::class, 'attendance'])
+                ->name('seminars.attendance');
+            Route::get('/seminars/{seminar}/attendance/excel', [AdminSeminarController::class, 'attendanceExcel'])
+                ->name('seminars.attendance.excel');
+            Route::get('/seminars/{seminar}/attendance/pdf', [AdminSeminarController::class, 'attendancePdf'])
+                ->name('seminars.attendance.pdf');
 
             Route::patch(
                 '/seminars/{seminar}/registrations/{registration}/status',
@@ -246,16 +271,18 @@ Route::middleware('auth')->group(function () {
             Route::post('/seminars/{seminar}/certificate/retry-failed',[AdminSeminarCertificateController::class,'retryFailed'])->name('seminars.certificates.retry-failed');
             Route::get('/certificates/verify/{certificateNumber}',[CertificateVerificationController::class,'show'])->name('certificates.verify');
 
-            
+
         });
 
-    
+
         Route::prefix('employer')
         ->name('employer.')
         ->middleware(['auth', 'role:employer'])
         ->group(function () {
             Route::get('/dashboard', [EmployerDashboardController::class, 'index'])
                 ->name('dashboard');
+            Route::get('/talents', [EmployerTalentSearchController::class, 'index'])->name('talents.index');
+            Route::get('/talents/{applicant}', [EmployerTalentSearchController::class, 'show'])->name('talents.show');
 
             Route::get('/company', [EmployerCompanyController::class, 'edit'])
                 ->name('company.edit');
@@ -321,6 +348,8 @@ Route::middleware('auth')->group(function () {
                 ->name('settings.edit');
             Route::put('/settings/password', [SettingsController::class, 'updatePassword'])
                 ->name('settings.password');
+            Route::put('/settings/visibility', [SettingsController::class, 'updateVisibility'])
+                ->name('settings.visibility');
             Route::get(
                 '/jobs/{job}/apply',
                 [JobApplicationController::class, 'create']
@@ -360,6 +389,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/skills/{applicantSkill}',[ApplicantSkillController::class,'destroy'])->name('skills.destroy');
             Route::get('/recommended-jobs',[RecommendedJobController::class,'index'])->name('jobs.recommended');
         });
+        
 });
 
 Route::middleware('guest')->group(function () {

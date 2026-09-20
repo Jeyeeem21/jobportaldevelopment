@@ -98,7 +98,15 @@
                             </div>
                         </div>
 
-                        <div class="flex gap-2">
+                        <div class="flex flex-wrap gap-2">
+                            <a
+                                href="{{ route('admin.seminars.attendance', $seminar) }}"
+                                class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700"
+                            >
+                                <i data-lucide="clipboard-check" class="size-4"></i>
+                                Registered Applicants
+                            </a>
+
                             <a
                                 href="{{ route('admin.seminars.show', $seminar) }}"
                                 class="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600"

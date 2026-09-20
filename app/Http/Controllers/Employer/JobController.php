@@ -11,6 +11,7 @@ use App\Models\Job;
 use App\Models\JobCategory;
 use App\Models\JobType;
 use App\Models\Skill;
+use App\Models\Seminar;
 use App\Models\WorkSetup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class JobController extends Controller
             ->when($request->filled('approval_status'), function ($query) use ($request) {
                 $query->where('approval_status', $request->approval_status);
             })
-            ->latest()
+            ->orderBy('title')
             ->paginate(10)
             ->withQueryString();
 
@@ -53,8 +54,9 @@ class JobController extends Controller
     public function store(SaveJobRequest $request): RedirectResponse
     {
         $company = $this->company($request);
+        $seminarRequirement = $this->validateSeminarRequirement($request);
 
-        $job = DB::transaction(function () use ($request, $company): Job {
+        $job = DB::transaction(function () use ($request, $company, $seminarRequirement): Job {
             $data = $this->jobData($request);
             $data['company_id'] = $company->id;
             $data['posted_by'] = $request->user()->id;
@@ -68,6 +70,7 @@ class JobController extends Controller
 
             $job = Job::create($data);
             $this->syncSkills($job, $request);
+            $this->syncSeminarRequirement($job, $seminarRequirement);
 
             return $job;
         });
@@ -90,6 +93,7 @@ class JobController extends Controller
             'educationLevel',
             'city',
             'skills',
+            'seminar',
         ])->loadCount('applications');
 
         return view('employer.jobs.show', compact('job'));
@@ -110,8 +114,9 @@ class JobController extends Controller
     public function update(SaveJobRequest $request, Job $job): RedirectResponse
     {
         $this->authorizeJob($request, $job);
+        $seminarRequirement = $this->validateSeminarRequirement($request);
 
-        DB::transaction(function () use ($request, $job): void {
+        DB::transaction(function () use ($request, $job, $seminarRequirement): void {
             $data = $this->jobData($request);
             $data['slug'] = $this->uniqueSlug(
                 $request->validated('title'),
@@ -134,6 +139,7 @@ class JobController extends Controller
 
             $job->update($data);
             $this->syncSkills($job, $request);
+            $this->syncSeminarRequirement($job, $seminarRequirement);
         });
 
         return redirect()
@@ -209,6 +215,31 @@ class JobController extends Controller
         $job->skills()->sync($skills);
     }
 
+    private function validateSeminarRequirement(Request $request): array
+    {
+        return $request->validate([
+            'seminar_requirement' => ['required', 'in:none,optional,required'],
+            'seminar_id' => [
+                'nullable',
+                'required_unless:seminar_requirement,none',
+                'integer',
+                'exists:seminars,id',
+            ],
+        ]);
+    }
+
+    private function syncSeminarRequirement(Job $job, array $data): void
+    {
+        $requirement = $data['seminar_requirement'] ?? 'none';
+
+        $job->forceFill([
+            'seminar_requirement' => $requirement,
+            'seminar_id' => $requirement === 'none'
+                ? null
+                : ($data['seminar_id'] ?? null),
+        ])->save();
+    }
+
     private function formData(): array
     {
         return [
@@ -237,6 +268,11 @@ class JobController extends Controller
             'skills' => Skill::query()
                 ->where('is_active', true)
                 ->orderBy('name')
+                ->get(),
+            // Includes both face-to-face and online seminars.
+            'seminars' => Seminar::query()
+                ->whereIn('status', ['published', 'completed'])
+                ->orderBy('title')
                 ->get(),
         ];
     }

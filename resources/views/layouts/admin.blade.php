@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('styles')
 </head>
 <body x-data="{ sidebarOpen: false }" class="min-h-screen bg-slate-100 font-sans text-slate-900">
 <div class="min-h-screen lg:grid lg:grid-cols-[290px_minmax(0,1fr)]">
@@ -29,5 +30,6 @@
     </div>
 </div>
 <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+    @stack('scripts')
 </body>
 </html>

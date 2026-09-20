@@ -5,6 +5,51 @@
 
 @section('content')
 <div class="grid gap-7 xl:grid-cols-[minmax(0,1fr)_340px]">
+
+<section class="xl:col-span-2 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <div class="flex items-start gap-4">
+        <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-cyan-50 text-cyan-700">
+            <i data-lucide="eye" class="size-6"></i>
+        </span>
+        <div>
+            <h2 class="font-display text-2xl font-extrabold">Talent Visibility & Privacy</h2>
+            <p class="mt-2 text-sm text-slate-500">Control whether employers and administrators can discover your profile, skills, and resume.</p>
+        </div>
+    </div>
+
+    <form action="{{ route('applicant.settings.visibility') }}" method="POST" class="mt-7 space-y-5">
+        @csrf
+        @method('PUT')
+
+        <label class="flex items-start gap-4 rounded-2xl border border-slate-200 p-5">
+            <input type="checkbox" name="is_searchable" value="1" @checked(old('is_searchable', $user->applicantProfile?->is_searchable)) class="mt-1 size-5 rounded border-slate-300 text-brand-600">
+            <span><strong class="block text-sm">Allow employers and admin to find my profile</strong><small class="mt-1 block text-slate-500">Your basic applicant profile can appear in Talent Search.</small></span>
+        </label>
+
+        <label class="flex items-start gap-4 rounded-2xl border border-slate-200 p-5">
+            <input type="checkbox" name="skills_public" value="1" @checked(old('skills_public', $user->applicantProfile?->skills_public)) class="mt-1 size-5 rounded border-slate-300 text-brand-600">
+            <span><strong class="block text-sm">Make my skills visible and searchable</strong><small class="mt-1 block text-slate-500">Employers/admin can see your skills and find you using skill filters.</small></span>
+        </label>
+
+        <div>
+            <label for="public_resume_id" class="mb-2 block text-sm font-bold text-slate-700">Public Resume</label>
+            <select id="public_resume_id" name="public_resume_id" class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm">
+                <option value="">Keep all resumes private</option>
+                @foreach($user->resumes as $resume)
+                    <option value="{{ $resume->id }}" @selected((string) old('public_resume_id', optional($user->resumes->firstWhere('is_public', true))->id) === (string) $resume->id)>
+                        {{ $resume->title ?: $resume->file_name }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="mt-2 text-xs text-slate-500">Only the selected resume is visible through Talent Search. Job application resumes are unaffected.</p>
+        </div>
+
+        <button class="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-brand-600 px-5 text-sm font-extrabold text-white">
+            <i data-lucide="save" class="size-4"></i> Save Privacy Settings
+        </button>
+    </form>
+</section>
+
     <section
         x-data="{
             password: '',

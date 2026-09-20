@@ -23,6 +23,8 @@ class ApplicantController extends Controller
         $company = $this->company($request);
 
         $applications = JobApplication::query()
+            ->select('job_applications.*')
+            ->join('users as applicant_users', 'applicant_users.id', '=', 'job_applications.applicant_id')
             ->with([
                 'applicant.applicantProfile',
                 'job',
@@ -53,7 +55,8 @@ class ApplicantController extends Controller
                     );
                 }
             )
-            ->latest('applied_at')
+            ->orderBy('applicant_users.last_name')
+            ->orderBy('applicant_users.first_name')
             ->paginate(12)
             ->withQueryString();
 

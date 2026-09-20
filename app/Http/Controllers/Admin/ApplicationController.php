@@ -12,11 +12,13 @@ class ApplicationController extends Controller
     public function index(Request $request): View
     {
         $applications = JobApplication::query()
+            ->select('job_applications.*')
+            ->join('users as applicant_users', 'applicant_users.id', '=', 'job_applications.applicant_id')
             ->with(['applicant.applicantProfile', 'job.company', 'resume'])
             ->when($request->filled('status'), fn ($query) =>
                 $query->where('status', $request->status)
             )
-            ->latest('applied_at')->paginate(15)->withQueryString();
+            ->orderBy('applicant_users.last_name')->orderBy('applicant_users.first_name')->paginate(15)->withQueryString();
 
         return view('admin.applications.index', compact('applications'));
     }

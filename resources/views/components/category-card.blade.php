@@ -3,9 +3,10 @@
     'title',
     'jobs',
     'gradient' => 'from-blue-600 to-indigo-800',
+    'button' => '#'
 ])
 
-<a href="#" class="group relative min-h-52 overflow-hidden rounded-3xl bg-gradient-to-br {{ $gradient }} p-6 text-white shadow-xl shadow-slate-900/10 transition duration-300 hover:-translate-y-2">
+<a href="{{ $button }}" class="group relative min-h-52 overflow-hidden rounded-3xl bg-gradient-to-br {{ $gradient }} p-6 text-white shadow-xl shadow-slate-900/10 transition duration-300 hover:-translate-y-2">
     <div class="absolute -right-10 -top-10 size-32 rounded-full bg-white/10"></div>
     <div class="absolute -bottom-12 -left-10 size-28 rounded-full bg-black/10"></div>
 

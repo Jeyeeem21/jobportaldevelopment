@@ -13,7 +13,15 @@
         Back to seminars
     </a>
 
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
+        <a
+            href="{{ route('admin.seminars.attendance', $seminar) }}"
+            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-bold text-white"
+        >
+            <i data-lucide="clipboard-check" class="size-4"></i>
+            Attendance List
+        </a>
+
         <a
             href="{{ route('seminars.show', $seminar) }}"
             target="_blank"
@@ -148,7 +156,4 @@
         </table>
     </div>
 </section>
-@include('applicant.seminars.partials.certificate', [
-    'registration' => $registration,
-])
 @endsection

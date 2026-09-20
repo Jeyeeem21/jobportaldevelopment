@@ -91,10 +91,44 @@
             @endif
         </section>
 
+        @if (($job->seminar_requirement ?? 'none') !== 'none' && $job->seminar)
+            <section class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="flex items-start gap-4">
+                        <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet-50 text-violet-700">
+                            <i data-lucide="presentation" class="size-5"></i>
+                        </span>
+                        <div>
+                            <h2 class="font-display text-2xl font-extrabold">Seminar Requirement</h2>
+                            <p class="mt-1 text-sm text-slate-500">
+                                {{ $job->seminar_requirement === 'required' ? 'Applicants must attend this seminar.' : 'This seminar is recommended but optional.' }}
+                            </p>
+                        </div>
+                    </div>
+                    <span class="inline-flex w-fit rounded-full px-3 py-1.5 text-xs font-extrabold
+                        {{ $job->seminar_requirement === 'required' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700' }}">
+                        {{ ucfirst($job->seminar_requirement) }}
+                    </span>
+                </div>
+
+                <div class="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <p class="font-extrabold text-slate-900">{{ $job->seminar->title }}</p>
+                    <div class="mt-3 flex flex-wrap gap-4 text-sm text-slate-500">
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="calendar" class="size-4"></i>
+                            {{ $job->seminar->seminar_date?->format('M d, Y') }}
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <i data-lucide="map-pin" class="size-4"></i>
+                            {{ $job->seminar->platform }}
+                        </span>
+                    </div>
+                </div>
+            </section>
+        @endif
+
         @foreach ([
             ['Job Description', $job->description],
-            ['Responsibilities', $job->responsibilities],
-            ['Qualifications', $job->qualifications],
             ['Benefits', $job->benefits],
         ] as $section)
             @if ($section[1])

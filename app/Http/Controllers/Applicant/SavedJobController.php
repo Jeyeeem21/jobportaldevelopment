@@ -15,6 +15,8 @@ class SavedJobController extends Controller
     {
         $savedJobs = $request->user()
             ->savedJobs()
+            ->select('saved_jobs.*')
+            ->join('jobs as saved_job_posts', 'saved_job_posts.id', '=', 'saved_jobs.job_id')
             ->with([
                 'job.company',
                 'job.category',
@@ -22,7 +24,7 @@ class SavedJobController extends Controller
                 'job.workSetup',
                 'job.location',
             ])
-            ->latest()
+            ->orderBy('saved_job_posts.title')
             ->paginate(12);
 
         return view('applicant.saved-jobs.index', compact('savedJobs'));

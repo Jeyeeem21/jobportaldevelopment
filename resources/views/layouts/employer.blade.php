@@ -11,6 +11,7 @@
 
     <script src="https://unpkg.com/lucide@latest"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('styles')
 </head>
 <body x-data="{ sidebarOpen: false }" class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
     <div class="min-h-screen lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -51,5 +52,6 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => lucide.createIcons());
     </script>
+    @stack('scripts')
 </body>
 </html>

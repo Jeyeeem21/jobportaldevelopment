@@ -13,6 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Barryvdh\DomPDF\Facade\Pdf;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SeminarController extends Controller
 {
@@ -35,7 +39,7 @@ class SeminarController extends Controller
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('status', $request->status);
             })
-            ->latest('seminar_date')
+            ->orderBy('title')
             ->paginate(15)
             ->withQueryString();
 
@@ -78,11 +82,19 @@ class SeminarController extends Controller
             'activeRegistrations as registrations_count',
         ]);
 
-        $registration = SeminarRegistration::query()
-            ->where('seminar_id', $seminar->id)
-            ->get();
+        // Keep the management list alphabetical by applicant surname, then first name.
+        $seminar->setRelation(
+            'registrations',
+            $seminar->registrations
+                ->sortBy(fn ($registration) => sprintf(
+                    '%s|%s',
+                    strtolower((string) ($registration->applicant?->last_name ?? '')),
+                    strtolower((string) ($registration->applicant?->first_name ?? ''))
+                ))
+                ->values()
+        );
 
-        return view('admin.seminars.show', compact('seminar', 'registration'));
+        return view('admin.seminars.show', compact('seminar'));
     }
 
     public function edit(Seminar $seminar): View
@@ -175,6 +187,79 @@ class SeminarController extends Controller
             'success',
             'Registration status updated successfully.'
         );
+    }
+
+
+    public function attendance(Seminar $seminar): View
+    {
+        $registrations = $this->alphabeticalRegistrations($seminar);
+
+        return view('admin.seminars.attendance', compact('seminar', 'registrations'));
+    }
+
+    public function attendancePdf(Seminar $seminar)
+    {
+        $registrations = $this->alphabeticalRegistrations($seminar);
+
+        return Pdf::loadView('admin.seminars.attendance-pdf', compact('seminar', 'registrations'))
+            ->setPaper('a4', 'portrait')
+            ->download('seminar-attendance-'.$seminar->id.'.pdf');
+    }
+
+    public function attendanceExcel(Seminar $seminar): StreamedResponse
+    {
+        $registrations = $this->alphabeticalRegistrations($seminar);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Attendance');
+
+        $sheet->fromArray([
+            [$seminar->title],
+            ['Date', optional($seminar->seminar_date)->format('M d, Y')],
+            ['Speaker', $seminar->speaker_name],
+            [],
+            ['No.', 'Applicant', 'Email', 'Registration No.', 'Status', 'Signature'],
+        ], null, 'A1');
+
+        $row = 6;
+        foreach ($registrations as $index => $registration) {
+            $sheet->fromArray([[
+                $index + 1,
+                $registration->applicant?->full_name ?? '',
+                $registration->applicant?->email ?? '',
+                $registration->registration_no,
+                ucfirst((string) $registration->status),
+                '',
+            ]], null, 'A'.$row++);
+        }
+
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(16);
+        $sheet->getStyle('A5:F5')->getFont()->setBold(true);
+        foreach (range('A', 'F') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+        $sheet->getColumnDimension('F')->setWidth(24);
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+        }, 'seminar-attendance-'.$seminar->id.'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function alphabeticalRegistrations(Seminar $seminar)
+    {
+        return SeminarRegistration::query()
+            ->with(['applicant.applicantProfile'])
+            ->where('seminar_id', $seminar->id)
+            ->get()
+            ->sortBy(fn ($registration) => sprintf(
+                '%s|%s',
+                strtolower((string) ($registration->applicant?->last_name ?? '')),
+                strtolower((string) ($registration->applicant?->first_name ?? ''))
+            ))
+            ->values();
     }
 
     private function prepareData(

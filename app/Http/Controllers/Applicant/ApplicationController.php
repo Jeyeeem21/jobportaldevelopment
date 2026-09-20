@@ -23,7 +23,7 @@ class ApplicationController extends Controller
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('status', $request->status);
             })
-            ->latest('applied_at')
+            ->orderBy('application_jobs.title')
             ->paginate(10)
             ->withQueryString();
 

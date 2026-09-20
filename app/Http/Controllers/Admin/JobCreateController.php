@@ -10,6 +10,7 @@ use App\Models\ExperienceLevel;
 use App\Models\Job;
 use App\Models\JobCategory;
 use App\Models\JobType;
+use App\Models\Seminar;
 use App\Models\Skill;
 use App\Models\WorkSetup;
 use Illuminate\Http\RedirectResponse;
@@ -31,10 +32,20 @@ class JobCreateController extends Controller
 
     public function store(StoreJobRequest $request): RedirectResponse
     {
-        $job = DB::transaction(function () use ($request): Job {
+        $seminarRequirement = $request->validate([
+            'seminar_requirement' => ['required', 'in:none,optional,required'],
+            'seminar_id' => ['nullable', 'required_unless:seminar_requirement,none', 'integer', 'exists:seminars,id'],
+        ]);
+
+        $job = DB::transaction(function () use ($request, $seminarRequirement): Job {
             $data = $request->safe()->except([
                 'skills',
             ]);
+
+            $data['seminar_requirement'] = $seminarRequirement['seminar_requirement'];
+            $data['seminar_id'] = $seminarRequirement['seminar_requirement'] === 'none'
+                ? null
+                : ($seminarRequirement['seminar_id'] ?? null);
 
             $data['posted_by'] = $request->user()->id;
             $data['slug'] = $this->uniqueSlug($request->validated('title'));
@@ -123,6 +134,11 @@ class JobCreateController extends Controller
             'skills' => Skill::query()
                 ->where('is_active', true)
                 ->orderBy('name')
+                ->get(),
+
+            'seminars' => Seminar::query()
+                ->whereIn('status', ['published', 'completed'])
+                ->orderBy('title')
                 ->get(),
         ];
     }

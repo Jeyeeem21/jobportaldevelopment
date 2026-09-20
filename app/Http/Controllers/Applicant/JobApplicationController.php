@@ -7,6 +7,7 @@ use App\Http\Requests\Applicant\SubmitJobApplicationRequest;
 use App\Models\Job;
 use App\Models\JobApplication;
 use App\Models\SiteSetting;
+use App\Models\SeminarRegistration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class JobApplicationController extends Controller
     public function create(Request $request, Job $job): View|RedirectResponse
     {
         $this->ensureJobCanAcceptApplications($job);
+        $this->ensureRequiredSeminarAttended($request, $job);
 
         $user = $request->user()->load([
             'applicantProfile',
@@ -77,6 +79,7 @@ class JobApplicationController extends Controller
         Job $job
     ): RedirectResponse {
         $this->ensureJobCanAcceptApplications($job);
+        $this->ensureRequiredSeminarAttended($request, $job);
 
         $user = $request->user();
         $existingApplication = JobApplication::query()
@@ -167,6 +170,25 @@ class JobApplicationController extends Controller
             && SiteSetting::getValue('application_enabled', true) === false,
             503,
             'Job applications are temporarily unavailable.'
+        );
+    }
+
+    private function ensureRequiredSeminarAttended(Request $request, Job $job): void
+    {
+        if (($job->seminar_requirement ?? 'none') !== 'required' || ! $job->seminar_id) {
+            return;
+        }
+
+        $hasAttended = SeminarRegistration::query()
+            ->where('seminar_id', $job->seminar_id)
+            ->where('applicant_id', $request->user()->id)
+            ->where('status', 'attended')
+            ->exists();
+
+        abort_unless(
+            $hasAttended,
+            403,
+            'You must attend the required seminar before you can apply for this job.'
         );
     }
 

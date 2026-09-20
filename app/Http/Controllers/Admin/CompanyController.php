@@ -23,7 +23,7 @@ class CompanyController extends Controller
             ->when($request->filled('verification_status'), fn ($query) =>
                 $query->where('verification_status', $request->verification_status)
             )
-            ->latest()->paginate(15)->withQueryString();
+            ->orderBy('name')->paginate(15)->withQueryString();
 
         return view('admin.companies.index', compact('companies'));
     }

@@ -25,6 +25,7 @@
                 ['route' => 'employer.company.edit', 'pattern' => 'employer.company.*', 'icon' => 'building-2', 'label' => 'Company Profile'],
                 ['route' => 'employer.jobs.index', 'pattern' => 'employer.jobs.*', 'icon' => 'briefcase-business', 'label' => 'Job Posts'],
                 ['route' => 'employer.applicants.index', 'pattern' => 'employer.applicants.*', 'icon' => 'users-round', 'label' => 'Applicants'],
+                ['route' => 'employer.talents.index', 'pattern' => 'employer.talents.*', 'icon' => 'search', 'label' => 'Talent Search'],
                 ['route' => 'employer.profile.edit', 'pattern' => 'employer.profile.*', 'icon' => 'user-round', 'label' => 'My Profile'],
                 ['route' => 'employer.settings.edit', 'pattern' => 'employer.settings.*', 'icon' => 'settings', 'label' => 'Account Settings'],
             ];

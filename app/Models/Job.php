@@ -22,6 +22,8 @@ class Job extends Model
         'work_setup_id',
         'experience_level_id',
         'education_level_id',
+        'seminar_id',
+        'seminar_requirement',
         'location',
         'approved_by',
         'title',
@@ -105,6 +107,11 @@ class Job extends Model
     public function educationLevel(): BelongsTo
     {
         return $this->belongsTo(EducationLevel::class);
+    }
+
+    public function seminar(): BelongsTo
+    {
+        return $this->belongsTo(Seminar::class, 'seminar_id');
     }
 
     public function city(): BelongsTo

@@ -34,7 +34,7 @@ class JobController extends Controller
             ->when($request->filled('status'), fn ($query) =>
                 $query->where('status', $request->status)
             )
-            ->latest()->paginate(15)->withQueryString();
+            ->orderBy('title')->paginate(15)->withQueryString();
 
         return view('admin.jobs.index', compact('jobs'));
     }

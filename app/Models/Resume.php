@@ -19,6 +19,7 @@ class Resume extends Model
         'file_type',
         'file_size',
         'is_default',
+        'is_public',
     ];
 
     protected function casts(): array
@@ -26,6 +27,7 @@ class Resume extends Model
         return [
             'file_size' => 'integer',
             'is_default' => 'boolean',
+            'is_public' => 'boolean',
         ];
     }
 

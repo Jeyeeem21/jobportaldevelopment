@@ -24,6 +24,7 @@
             $managementItems = [
                 ['admin.dashboard', 'admin.dashboard', 'layout-dashboard', 'Dashboard'],
                 ['admin.users.index', 'admin.users.*', 'users-round', 'Users'],
+                ['admin.talents.index', 'admin.talents.*', 'search', 'Talent Search'],
                 ['admin.companies.index', 'admin.companies.*', 'building-2', 'Companies'],
                 ['admin.applications.index', 'admin.applications.*', 'file-check-2', 'Applications'],
                 ['admin.seminars.index', 'admin.seminars.*', 'calendar', 'Seminars'],
@@ -69,6 +70,29 @@
             @endforeach
         </div>
 
+
+
+        {{-- Community Impact Reports --}}
+        <div x-data="{ open: {{ request()->routeIs('admin.reports.*') ? 'true' : 'false' }} }" class="mt-2">
+            <button type="button" @click="open = !open"
+                class="flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-semibold transition {{ request()->routeIs('admin.reports.*') ? 'bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white shadow-lg shadow-brand-900/30' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                <span class="flex items-center gap-3"><i data-lucide="chart-no-axes-combined" class="size-5"></i>Reports</span>
+                <i data-lucide="chevron-down" class="size-4 transition-transform" :class="open ? 'rotate-180' : ''"></i>
+            </button>
+            <div x-show="open" x-collapse class="mt-1 grid gap-1 pl-3">
+                @foreach ([
+                    ['admin.reports.index','admin.reports.index','layout-dashboard','Impact Summary'],
+                    ['admin.reports.companies','admin.reports.companies','building-2','Companies'],
+                    ['admin.reports.youth','admin.reports.youth','users-round','Youth Employment'],
+                    ['admin.reports.jobs','admin.reports.jobs','briefcase-business','Jobs & Applications'],
+                    ['admin.reports.seminars','admin.reports.seminars','presentation','Seminars'],
+                ] as [$route,$pattern,$icon,$label])
+                    <a href="{{ route($route) }}" class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition {{ request()->routeIs($pattern) ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
+                        <i data-lucide="{{ $icon }}" class="size-4"></i>{{ $label }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
 
         {{-- Job Management --}}
         <div

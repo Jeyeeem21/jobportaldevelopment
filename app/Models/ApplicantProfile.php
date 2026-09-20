@@ -29,6 +29,7 @@ class ApplicantProfile extends Model
         'willing_to_relocate',
         'profile_completion',
         'is_searchable',
+        'skills_public',
     ];
 
     protected function casts(): array
@@ -41,6 +42,7 @@ class ApplicantProfile extends Model
             'willing_to_relocate' => 'boolean',
             'profile_completion' => 'integer',
             'is_searchable' => 'boolean',
+            'skills_public' => 'boolean',
         ];
     }
 

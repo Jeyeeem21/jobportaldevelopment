@@ -19,9 +19,11 @@ class SeminarRegistrationController extends Controller
     public function index(Request $request): View
     {
         $registrations = SeminarRegistration::query()
+            ->select('seminar_registrations.*')
+            ->join('seminars as registration_seminars', 'registration_seminars.id', '=', 'seminar_registrations.seminar_id')
             ->with('seminar')
             ->where('applicant_id', $request->user()->id)
-            ->latest('registered_at')
+            ->orderBy('registration_seminars.title')
             ->paginate(12);
 
         return view(

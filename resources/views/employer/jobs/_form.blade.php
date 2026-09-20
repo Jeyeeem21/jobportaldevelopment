@@ -80,9 +80,88 @@
                 </div>
 
                 <div>
-                    <label class="mb-2 block text-sm font-bold">Number of Positions</label>
+                    <label class="mb-2 block text-sm font-bold">Slots Available</label>
                     <input name="number_of_positions" type="number" min="1" value="{{ old('number_of_positions', $job->number_of_positions ?: 1) }}" required class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm">
                 </div>
+            </div>
+        </section>
+
+        <section
+            x-data="{
+                requirement: @js(old('seminar_requirement', $job->seminar_requirement ?? 'none'))
+            }"
+            class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+            <div class="flex items-start gap-4">
+                <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-violet-50 text-violet-700">
+                    <i data-lucide="presentation" class="size-5"></i>
+                </span>
+                <div>
+                    <h2 class="font-display text-2xl font-extrabold">Seminar Requirement</h2>
+                    <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
+                        Choose whether a seminar is required, optional, or not needed for this job.
+                        Seminars may be face-to-face or online.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-6 grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label class="mb-2 block text-sm font-bold">Requirement</label>
+                    <select
+                        name="seminar_requirement"
+                        x-model="requirement"
+                        required
+                        class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
+                    >
+                        <option value="none">No Seminar Required</option>
+                        <option value="optional">Optional Seminar</option>
+                        <option value="required">Required Seminar</option>
+                    </select>
+                    @error('seminar_requirement')
+                        <p class="mt-2 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div x-show="requirement !== 'none'" x-cloak>
+                    <label class="mb-2 block text-sm font-bold">Select Seminar</label>
+                    <select
+                        name="seminar_id"
+                        :required="requirement !== 'none'"
+                        class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
+                    >
+                        <option value="">Select seminar</option>
+                        @foreach ($seminars as $seminar)
+                            <option
+                                value="{{ $seminar->id }}"
+                                @selected((string) old('seminar_id', $job->seminar_id) === (string) $seminar->id)
+                            >
+                                {{ $seminar->title }}
+                                — {{ $seminar->seminar_date?->format('M d, Y') }}
+                                — {{ $seminar->platform }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('seminar_id')
+                        <p class="mt-2 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            <div x-show="requirement === 'required'" x-cloak
+                 class="mt-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                <i data-lucide="shield-alert" class="mt-0.5 size-4 shrink-0"></i>
+                <span>
+                    Applicants must have attended the selected seminar before they can proceed with this job requirement.
+                </span>
+            </div>
+
+            <div x-show="requirement === 'optional'" x-cloak
+                 class="mt-5 flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700">
+                <i data-lucide="info" class="mt-0.5 size-4 shrink-0"></i>
+                <span>
+                    The seminar will be shown as recommended, but it will not be treated as a mandatory requirement.
+                </span>
             </div>
         </section>
 
@@ -92,13 +171,11 @@
             <div class="mt-7 space-y-5">
                 @foreach ([
                     ['description', 'Job Description', true],
-                    ['responsibilities', 'Responsibilities', false],
-                    ['qualifications', 'Qualifications', false],
                     ['benefits', 'Benefits', false],
                 ] as $field)
                     <div>
                         <label class="mb-2 block text-sm font-bold">{{ $field[1] }}</label>
-                        <textarea name="{{ $field[0] }}" rows="{{ $field[0] === 'description' ? 8 : 6 }}" @required($field[2]) class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100">{{ old($field[0], $job->{$field[0]}) }}</textarea>
+                        <textarea name="{{ $field[0] }}" rows="{{ $field[0] === 'description' ? 20 : 6 }}" @required($field[2]) class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100">{{ old($field[0], $job->{$field[0]}) }}</textarea>
                     </div>
                 @endforeach
             </div>
@@ -141,7 +218,7 @@
                     id="job_skills"
                     name="skills[]"
                     multiple
-                    class="w-full"
+                    class="w-full select select2"
                     data-placeholder="Select one or more skills"
                 >
                     @foreach ($skills as $skill)
@@ -285,6 +362,7 @@
 </div>
 
 @push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
 <style>
     /* Job Skills - Choices.js multiple select */
     .job-skills-choices {
@@ -462,7 +540,11 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    if (typeof Choices !== 'undefined' && select.dataset.choicesInitialized !== '1') {
+    function initializeChoices() {
+        if (typeof Choices === 'undefined' || select.dataset.choicesInitialized === '1') {
+            return;
+        }
+
         const choices = new Choices(select, {
             removeItemButton: true,
             searchEnabled: true,
@@ -485,6 +567,22 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (choices.containerOuter?.element) {
             choices.containerOuter.element.classList.add('job-skills-choices');
+        }
+    }
+
+    if (typeof Choices !== 'undefined') {
+        initializeChoices();
+    } else {
+        const existingScript = document.querySelector('script[data-job-choices-js]');
+
+        if (existingScript) {
+            existingScript.addEventListener('load', initializeChoices, { once: true });
+        } else {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js';
+            script.dataset.jobChoicesJs = '1';
+            script.onload = initializeChoices;
+            document.head.appendChild(script);
         }
     }
 

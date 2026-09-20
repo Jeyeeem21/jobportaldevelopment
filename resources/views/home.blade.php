@@ -227,18 +227,76 @@
 <section id="categories" class="py-24">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
-            <span class="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-600">Explore Opportunities</span>
-            <h2 class="mt-3 font-display text-4xl font-extrabold tracking-tight text-slate-900">Browse Jobs by Category</h2>
-            <p class="mt-4 text-slate-500">Discover career opportunities in the field that matches your experience and interests.</p>
+            <span class="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-600">
+                Explore Opportunities
+            </span>
+
+            <h2 class="mt-3 font-display text-4xl font-extrabold tracking-tight text-slate-900">
+                Find Opportunities That Match Your Skills
+            </h2>
+
+            <p class="mt-4 text-slate-500">
+                Discover jobs and opportunities based on your skills, experience, and interests —
+                with options for different educational backgrounds.
+            </p>
         </div>
 
         <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <x-category-card icon="monitor" title="Technology" jobs="12,435 Jobs" gradient="from-blue-600 to-indigo-900" />
-            <x-category-card icon="megaphone" title="Marketing" jobs="8,923 Jobs" gradient="from-emerald-500 to-emerald-800" />
-            <x-category-card icon="palette" title="Design" jobs="5,643 Jobs" gradient="from-brand-500 to-brand-800" />
-            <x-category-card icon="chart-no-axes-combined" title="Finance" jobs="7,892 Jobs" gradient="from-amber-500 to-orange-700" />
-            <x-category-card icon="heart-pulse" title="Healthcare" jobs="9,722 Jobs" gradient="from-rose-500 to-rose-800" />
-            <x-category-card icon="graduation-cap" title="Education" jobs="6,218 Jobs" gradient="from-cyan-500 to-teal-800" />
+
+            {{-- Food & Hospitality --}}
+            <x-category-card
+                icon="utensils"
+                title="Food & Hospitality"
+                jobs="Service Crew, Kitchen & Hotel"
+                gradient="from-orange-500 to-red-700"
+                button="{{ route('jobs.index', ['category' => 'Food & Hospitality']) }}"
+            />
+
+            {{-- Retail & Sales --}}
+            <x-category-card
+                icon="shopping-bag"
+                title="Retail & Sales"
+                jobs="Store Crew, Sales & Merchandising"
+                gradient="from-emerald-500 to-emerald-800"
+                button="{{ route('jobs.index', ['category' => 'Retail & Sales']) }}"
+            />
+
+            {{-- Skilled Trades --}}
+            <x-category-card
+                icon="hammer"
+                title="Skilled Trades"
+                jobs="Construction, Welding & Electrical"
+                gradient="from-blue-600 to-indigo-900"
+                button="{{ route('jobs.index', ['category' => 'Skilled Trades']) }}"
+            />
+
+            {{-- Logistics & Delivery --}}
+            <x-category-card
+                icon="truck"
+                title="Logistics & Delivery"
+                jobs="Warehouse, Delivery & Packing"
+                gradient="from-violet-500 to-purple-800"
+                button="{{ route('jobs.index', ['category' => 'Logistics & Delivery']) }}"
+            />
+
+            {{-- Automotive & Repair --}}
+            <x-category-card
+                icon="wrench"
+                title="Automotive & Repair"
+                jobs="Mechanic, Technician & Maintenance"
+                gradient="from-slate-600 to-slate-900"
+                button="{{ route('jobs.index', ['category' => 'Automotive & Repair']) }}"
+            />
+
+            {{-- Production & Manufacturing --}}
+            <x-category-card
+                icon="factory"
+                title="Production"
+                jobs="Factory, Machine & Production"
+                gradient="from-cyan-500 to-teal-800"
+                button="{{ route('jobs.index', ['category' => 'Production & Manufacturing']) }}"
+            />
+
         </div>
     </div>
 </section>
@@ -578,22 +636,22 @@
                 @guest
                     <article class="rounded-[2rem] bg-gradient-to-br from-blue-600 to-indigo-800 p-7 text-white shadow-xl">
                         <span class="text-xs font-extrabold uppercase tracking-[0.2em] text-cyan-200">
-                            For Employers
+                            For Applicants
                         </span>
 
-                        <h3 class="mt-5 font-display text-3xl font-extrabold leading-tight">
-                            Find the right talent.
+                        <h3 class="mt-5 font-display text-2xl font-extrabold leading-tight">
+                            Turn Your Skills Into Opportunities.
                         </h3>
 
                         <p class="mt-3 text-sm leading-7 text-blue-100">
-                            Post jobs and connect with qualified applicants.
+                            Showcase your skills and connect with the right employers.
                         </p>
 
                         <a
-                            href="{{ route('register', ['role' => 'employer']) }}"
+                            href="{{ route('register', ['role' => 'applicant']) }}"
                             class="mt-6 inline-flex items-center gap-2 text-sm font-extrabold"
                         >
-                            Start Hiring
+                            Find Opportunities
                             <i data-lucide="arrow-right" class="size-4"></i>
                         </a>
                     </article>
