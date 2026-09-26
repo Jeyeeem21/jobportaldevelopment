@@ -33,7 +33,7 @@ class ResumeController extends Controller
                 $user->resumes()->update(['is_default' => false]);
             }
 
-            $path = $file->store("resumes/{$user->id}", 'public');
+            $path = $file->store("resumes/{$user->id}", 'local');
 
             $user->resumes()->create([
                 'title' => $request->validated('title'),
@@ -65,8 +65,16 @@ class ResumeController extends Controller
         $this->authorizeResume($request, $resume);
 
         DB::transaction(function () use ($request, $resume): void {
+            abort_if(
+                $resume->applications()->exists(),
+                422,
+                'This resume cannot be deleted because it is attached to a job application.'
+            );
+
             $wasDefault = $resume->is_default;
 
+            Storage::disk('local')->delete($resume->file_path);
+            // Clean up legacy public copy if this resume was uploaded before private storage was enabled.
             Storage::disk('public')->delete($resume->file_path);
             $resume->delete();
 

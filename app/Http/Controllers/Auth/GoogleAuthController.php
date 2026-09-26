@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\ApplicantProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -102,6 +103,11 @@ class GoogleAuthController extends Controller
 
                 $user->save();
 
+                ApplicantProfile::firstOrCreate(
+                    ['user_id' => $user->id],
+                    ['profile_completion' => 10, 'is_searchable' => true]
+                );
+
                 return $user;
             }
 
@@ -112,7 +118,7 @@ class GoogleAuthController extends Controller
                 $googleUser->getName()
             );
 
-            return User::create([
+            $user = User::create([
                 'first_name' => $firstName,
                 'middle_name' => null,
                 'last_name' => $lastName,
@@ -128,6 +134,14 @@ class GoogleAuthController extends Controller
                 'google_id' => $googleId,
                 'email_verified_at' => now(),
             ]);
+
+            ApplicantProfile::create([
+                'user_id' => $user->id,
+                'profile_completion' => 10,
+                'is_searchable' => true,
+            ]);
+
+            return $user;
         });
 
         /*

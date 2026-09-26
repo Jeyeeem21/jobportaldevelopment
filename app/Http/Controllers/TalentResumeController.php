@@ -23,9 +23,11 @@ class TalentResumeController extends Controller
             404
         );
 
-        abort_unless(Storage::disk('public')->exists($resume->file_path), 404);
+        abort_unless(Storage::disk('local')->exists($resume->file_path) || Storage::disk('public')->exists($resume->file_path), 404);
 
-        return Storage::disk('public')->download(
+        $disk = Storage::disk('local')->exists($resume->file_path) ? 'local' : 'public';
+
+        return Storage::disk($disk)->download(
             $resume->file_path,
             $resume->file_name ?: basename($resume->file_path)
         );

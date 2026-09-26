@@ -5,6 +5,7 @@ namespace App\Http\Requests\Auth;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use App\Models\SiteSetting;
 
 class RegisterRequest extends FormRequest
 {
@@ -36,7 +37,7 @@ class RegisterRequest extends FormRequest
             'password' => [
                 'required',
                 'confirmed',
-                Password::min(8)->mixedCase()->numbers()->symbols(),
+                Password::min(max(8, (int) SiteSetting::getValue('password_min_length', 8)))->mixedCase()->numbers()->symbols(),
             ],
             'headline' => [
                 Rule::requiredIf($this->input('role') === 'applicant'),

@@ -25,7 +25,7 @@
                     <p class="mt-2 text-sm font-semibold text-brand-600">{{ $application->job?->company?->name }}</p>
 
                     <div class="mt-4 flex flex-wrap gap-4 text-sm text-slate-500">
-                        <span class="flex items-center gap-2"><i data-lucide="map-pin" class="size-4"></i>{{ $application->job?->city?->name ?? 'Location not specified' }}</span>
+                        <span class="flex items-center gap-2"><i data-lucide="map-pin" class="size-4"></i>{{ $application->job?->location ?: 'Location not specified' }}</span>
                         <span class="flex items-center gap-2"><i data-lucide="clock-3" class="size-4"></i>Applied {{ $application->applied_at?->diffForHumans() }}</span>
                     </div>
                 </div>
@@ -43,7 +43,7 @@
 
                 <div>
                     <small class="text-xs uppercase tracking-wider text-slate-400">Expected Salary</small>
-                    <p class="mt-1 text-sm font-bold">{{ $application->expected_salary ? '₱'.number_format($application->expected_salary, 2) : 'Not specified' }}</p>
+                    <p class="mt-1 text-sm font-bold">{{ $application->expected_salary ? ($siteSettings['currency'] ?? 'PHP').' '.number_format($application->expected_salary, 2) : 'Not specified' }}</p>
                 </div>
 
                 <div>

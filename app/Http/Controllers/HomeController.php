@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobCategory;
+use App\Models\SiteSetting;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
     public function index(): View
     {
+        $featuredJobsLimit = max(1, (int) SiteSetting::getValue('featured_jobs_limit', 6));
+        $featuredCompaniesLimit = max(1, (int) SiteSetting::getValue('featured_companies_limit', 6));
         $featuredJobs = Job::query()
             ->published()
             ->with([
@@ -30,7 +33,7 @@ class HomeController extends Controller
             ])
             ->where('is_featured', true)
             ->latest('published_at')
-            ->limit(6)
+            ->limit($featuredJobsLimit)
             ->get();
 
         /*
@@ -56,7 +59,7 @@ class HomeController extends Controller
                     },
                 ])
                 ->latest('published_at')
-                ->limit(6)
+                ->limit($featuredJobsLimit)
                 ->get();
         }
 
@@ -80,7 +83,7 @@ class HomeController extends Controller
                 },
             ])
             ->orderByDesc('active_jobs_count')
-            ->limit(6)
+            ->limit($featuredCompaniesLimit)
             ->get();
 
         return view('home', compact(

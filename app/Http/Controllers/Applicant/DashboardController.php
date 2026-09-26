@@ -40,7 +40,6 @@ class DashboardController extends Controller
                 'category',
                 'jobType',
                 'workSetup',
-                'city',
             ])
             ->when(
                 $user->applicantProfile?->preferred_work_setup &&

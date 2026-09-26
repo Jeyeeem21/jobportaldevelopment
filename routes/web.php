@@ -56,6 +56,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Employer\TalentSearchController as EmployerTalentSearchController;
 use App\Http\Controllers\Admin\TalentSearchController as AdminTalentSearchController;
 use App\Http\Controllers\TalentResumeController;
+use App\Http\Controllers\ResumeDownloadController;
 
 Route::middleware('guest')->group(function () {
 
@@ -162,8 +163,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardRedirectController::class)
         ->name('dashboard');
-    Route::get('/talent-resumes/{resume}/download', [TalentResumeController::class, 'download'])
+    Route::get('/talent-resumes/{resume}/download', [ResumeDownloadController::class, 'talent'])
         ->name('talents.resumes.download');
+    Route::get('/application-resumes/{application}/download', [ResumeDownloadController::class, 'application'])
+        ->name('applications.resumes.download');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
@@ -327,6 +330,8 @@ Route::middleware('auth')->group(function () {
                 ->name('resumes.index');
             Route::post('/resumes', [ResumeController::class, 'store'])
                 ->name('resumes.store');
+            Route::get('/resumes/{resume}/download', [ResumeDownloadController::class, 'own'])
+                ->name('resumes.download');
             Route::patch('/resumes/{resume}/default', [ResumeController::class, 'setDefault'])
                 ->name('resumes.default');
             Route::delete('/resumes/{resume}', [ResumeController::class, 'destroy'])

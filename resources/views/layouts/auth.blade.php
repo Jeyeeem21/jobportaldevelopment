@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="@yield('meta_description', 'Access your OSY_SkiMat account.')">
-    <title>@yield('title', 'Account') — {{ config('app.name', 'OSY_SkiMat') }}</title>
+    <title>@yield('title', 'Account') — {{ $siteSettings['name'] ?? config('app.name', 'JobPortal') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +13,9 @@
     <script src="https://unpkg.com/lucide@latest"></script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if(!empty($siteSettings['favicon']))
+        <link rel="icon" href="{{ asset('storage/'.$siteSettings['favicon']) }}">
+    @endif
 </head>
 <body class="h-screen overflow-hidden bg-navy-950 font-sans text-slate-900 antialiased">
     <div class="grid h-screen overflow-hidden lg:grid-cols-[1.05fr_.95fr]">

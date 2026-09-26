@@ -17,12 +17,13 @@ class ApplicationController extends Controller
                 'job.company',
                 'job.jobType',
                 'job.workSetup',
-                'job.location',
                 'resume',
             ])
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('status', $request->status);
             })
+            ->select('job_applications.*')
+            ->join('jobs as application_jobs', 'application_jobs.id', '=', 'job_applications.job_id')
             ->orderBy('application_jobs.title')
             ->paginate(10)
             ->withQueryString();

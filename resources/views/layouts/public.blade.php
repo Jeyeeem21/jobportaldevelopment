@@ -12,6 +12,9 @@
 
     <script src="https://unpkg.com/lucide@latest"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if(!empty($siteSettings['favicon']))
+        <link rel="icon" href="{{ asset('storage/'.$siteSettings['favicon']) }}">
+    @endif
 </head>
 <body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
     <x-navbar />

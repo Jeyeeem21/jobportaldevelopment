@@ -50,6 +50,12 @@ class LookupController extends Controller
             'title' => 'Education Levels',
             'singular' => 'Education Level',
             'icon' => 'graduation-cap',
+        ],
+        'educations' => [
+            'model' => Education::class,
+            'title' => 'Educations',
+            'singular' => 'Education',
+            'icon' => 'book-open',
         ]
     ];
 

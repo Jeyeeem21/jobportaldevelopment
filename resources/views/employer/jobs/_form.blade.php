@@ -295,7 +295,7 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
-                        <input name="salary_currency" value="{{ old('salary_currency', $job->salary_currency ?: 'PHP') }}" maxlength="3" required class="min-h-12 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm uppercase">
+                        <input name="salary_currency" value="{{ old('salary_currency', $job->salary_currency ?: ($siteSettings['currency'] ?? 'PHP')) }}" maxlength="3" required class="min-h-12 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm uppercase">
                         <select name="salary_period" required class="min-h-12 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">
                             @foreach (['hourly', 'daily', 'weekly', 'monthly', 'yearly'] as $period)
                                 <option value="{{ $period }}" @selected(old('salary_period', $job->salary_period ?: 'monthly') === $period)>{{ ucfirst($period) }}</option>

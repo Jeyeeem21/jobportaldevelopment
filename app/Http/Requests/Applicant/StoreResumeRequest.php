@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Applicant;
 
+use App\Models\SiteSetting;
+
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreResumeRequest extends FormRequest
@@ -19,7 +21,7 @@ class StoreResumeRequest extends FormRequest
                 'required',
                 'file',
                 'mimes:pdf,doc,docx',
-                'max:5120',
+                'max:'.(max(1, (int) SiteSetting::getValue('max_resume_size_mb', 5)) * 1024),
             ],
             'is_default' => ['nullable', 'boolean'],
         ];

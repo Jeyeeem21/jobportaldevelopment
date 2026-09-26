@@ -3,14 +3,26 @@
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
 >
     <div class="flex h-20 shrink-0 items-center justify-between border-b border-white/10 px-6">
-        <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
-            <span class="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 via-cyan-500 to-blue-600 shadow-lg">
-                <i data-lucide="shield-check" class="size-5"></i>
-            </span>
+        <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 items-center gap-3">
+            @if (!empty($siteSettings['logo']))
+                <span class="grid size-11 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-white/10">
+                    <img
+                        src="{{ asset('storage/'.$siteSettings['logo']) }}"
+                        alt="{{ $siteSettings['name'] ?? config('app.name', 'JobPortal') }} logo"
+                        class="h-full w-full object-contain p-1"
+                    >
+                </span>
+            @else
+                <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 via-cyan-500 to-blue-600 shadow-lg">
+                    <i data-lucide="shield-check" class="size-5"></i>
+                </span>
+            @endif
 
-            <span>
-                <strong class="block font-display text-lg">JobPortal</strong>
-                <small class="text-[10px] text-slate-400">Administration</small>
+            <span class="min-w-0">
+                <strong class="block truncate font-display text-lg">
+                    {{ $siteSettings['name'] ?? config('app.name', 'JobPortal') }}
+                </strong>
+                <small class="block truncate text-[10px] text-slate-400">Administration</small>
             </span>
         </a>
 

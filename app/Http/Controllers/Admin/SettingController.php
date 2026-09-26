@@ -34,6 +34,8 @@ class SettingController extends Controller
     {
         abort_unless(in_array($group, self::GROUPS, true), 404);
 
+        $request->validate($this->validationRules($group));
+
         foreach ($this->fields($group) as $field) {
             $key = $field['key'];
             $type = $field['type'];
@@ -110,6 +112,11 @@ class SettingController extends Controller
                 ['notify_admin_new_job', 'Notify Admin: New Job', 'boolean', false],
                 ['notify_employer_job_approval', 'Notify Employer: Job Approval', 'boolean', false],
                 ['notify_applicant_status_change', 'Notify Applicant: Status Change', 'boolean', false],
+                ['notify_applicant_application_submitted', 'Notify Applicant: Application Submitted', 'boolean', false],
+                ['notify_employer_new_application', 'Notify Employer: New Application', 'boolean', false],
+                ['notify_admin_new_application', 'Notify Admin: New Application', 'boolean', false],
+                ['notify_applicant_interview', 'Notify Applicant: Interview', 'boolean', false],
+                ['notify_applicant_job_offer', 'Notify Applicant: Job Offer', 'boolean', false],
             ],
             'seo' => [
                 ['meta_title', 'Default Meta Title', 'text', true],
@@ -159,4 +166,40 @@ class SettingController extends Controller
             'public' => $field[3],
         ])->all();
     }
+
+    private function validationRules(string $group): array
+    {
+        $rules = [];
+        foreach ($this->fields($group) as $field) {
+            $key = $field['key'];
+            $rules[$key] = match ($field['type']) {
+                'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,ico', 'max:5120'],
+                'integer' => ['nullable', 'integer', 'min:0'],
+                'boolean' => ['nullable', 'boolean'],
+                default => ['nullable', 'string', 'max:5000'],
+            };
+        }
+        if ($group === 'general') {
+            $rules['timezone'] = ['required', 'timezone'];
+            $rules['default_currency'] = ['required', 'string', 'size:3'];
+        }
+        if ($group === 'email') {
+            foreach (['mail_from_address','admin_notification_email'] as $key) $rules[$key] = ['nullable','email','max:255'];
+        }
+        if ($group === 'social') {
+            foreach (['facebook_url','linkedin_url','instagram_url','youtube_url','x_url'] as $key) $rules[$key] = ['nullable','url','max:500'];
+        }
+        if ($group === 'security') {
+            $rules['login_max_attempts'] = ['required','integer','min:1','max:100'];
+            $rules['login_lockout_minutes'] = ['required','integer','min:1','max:1440'];
+            $rules['password_min_length'] = ['required','integer','min:8','max:128'];
+            $rules['session_lifetime_minutes'] = ['required','integer','min:1','max:10080'];
+        }
+        if ($group === 'recruitment') {
+            $rules['job_expiration_days'] = ['required','integer','min:1','max:3650'];
+            $rules['max_resume_size_mb'] = ['required','integer','min:1','max:50'];
+        }
+        return $rules;
+    }
+
 }

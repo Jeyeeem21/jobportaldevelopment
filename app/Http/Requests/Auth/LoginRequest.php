@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\Models\SiteSetting;
 
 class LoginRequest extends FormRequest
 {
@@ -36,7 +37,7 @@ class LoginRequest extends FormRequest
         ];
 
         if (! Auth::attempt($credentials, $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->throttleKey(), max(60, (int) SiteSetting::getValue('login_lockout_minutes', 1) * 60));
 
             throw ValidationException::withMessages([
                 'email' => 'The provided credentials are incorrect, or this account is not active.',
@@ -48,7 +49,7 @@ class LoginRequest extends FormRequest
 
     private function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), max(1, (int) SiteSetting::getValue('login_max_attempts', 5)))) {
             return;
         }
 

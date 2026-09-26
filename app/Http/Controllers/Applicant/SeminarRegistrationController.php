@@ -66,14 +66,49 @@ class SeminarRegistrationController extends Controller
             $request,
             $seminar
         ): SeminarRegistration {
+            $lockedSeminar = Seminar::query()
+                ->whereKey($seminar->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $lockedSeminar->status === 'published'
+                && ! $lockedSeminar->registration_deadline?->isPast()
+                && ! $lockedSeminar->seminar_date->isPast(),
+                422,
+                'Registration for this seminar is closed.'
+            );
+
+            $duplicate = SeminarRegistration::query()
+                ->where('seminar_id', $lockedSeminar->id)
+                ->where('applicant_id', $request->user()->id)
+                ->first();
+
+            if ($duplicate) {
+                return $duplicate;
+            }
+
+            if ($lockedSeminar->capacity) {
+                $activeCount = SeminarRegistration::query()
+                    ->where('seminar_id', $lockedSeminar->id)
+                    ->whereNotIn('status', ['cancelled'])
+                    ->count();
+
+                abort_if(
+                    $activeCount >= $lockedSeminar->capacity,
+                    422,
+                    'This seminar is already full.'
+                );
+            }
+
             return SeminarRegistration::query()->create([
-                'seminar_id' => $seminar->id,
+                'seminar_id' => $lockedSeminar->id,
                 'applicant_id' => $request->user()->id,
                 'registration_no' => $this->generateRegistrationNumber(),
                 'status' => 'registered',
                 'registered_at' => now(),
             ]);
-        });
+        }, 3);
 
         Mail::to($request->user()->email)
             ->queue(

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Employer Portal') — {{ config('app.name', 'OSY_SkiMat') }}</title>
+    <title>@yield('title', 'Employer Portal') — {{ $siteSettings['name'] ?? config('app.name', 'JobPortal') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,9 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    @if(!empty($siteSettings['favicon']))
+        <link rel="icon" href="{{ asset('storage/'.$siteSettings['favicon']) }}">
+    @endif
 </head>
 <body x-data="{ sidebarOpen: false }" class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
     <div class="min-h-screen lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">

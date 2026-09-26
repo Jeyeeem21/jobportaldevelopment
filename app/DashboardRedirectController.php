@@ -12,7 +12,8 @@ class DashboardRedirectController extends Controller
         return match ($request->user()->role) {
             'admin' => redirect()->route('admin.dashboard'),
             'employer' => redirect()->route('employer.dashboard'),
-            default => redirect()->route('applicant.dashboard'),
+            'applicant' => redirect()->route('applicant.dashboard'),
+            default => abort(403, 'Your account role is not authorized to access a dashboard.'),
         };
     }
 }

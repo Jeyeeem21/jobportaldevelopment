@@ -70,7 +70,7 @@
                             </div>
 
                             <div class="flex flex-wrap gap-2">
-                                <a href="{{ asset('storage/'.$resume->file_path) }}" target="_blank" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 hover:border-brand-300 hover:text-brand-600">
+                                <a href="{{ route('applicant.resumes.download', $resume) }}" target="_blank" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 hover:border-brand-300 hover:text-brand-600">
                                     <i data-lucide="eye" class="size-4"></i>
                                     View
                                 </a>

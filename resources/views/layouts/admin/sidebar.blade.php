@@ -9,7 +9,7 @@
             </span>
 
             <span>
-                <strong class="block font-display text-lg">JobPortal</strong>
+                <strong class="block font-display text-lg">{{ $siteSettings['name'] ?? 'JobPortal' }}</strong>
                 <small class="text-[10px] text-slate-400">Administration</small>
             </span>
         </a>

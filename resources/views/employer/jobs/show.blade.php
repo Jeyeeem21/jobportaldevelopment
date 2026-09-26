@@ -32,7 +32,7 @@
             <p class="mt-2 text-sm font-semibold text-brand-600">{{ $job->company?->name }}</p>
 
             <div class="mt-5 flex flex-wrap gap-5 text-sm text-slate-500">
-                <span class="flex items-center gap-2"><i data-lucide="map-pin" class="size-4"></i>{{ $job->city?->name ?? 'Not specified' }}</span>
+                <span class="flex items-center gap-2"><i data-lucide="map-pin" class="size-4"></i>{{ $job->location ?: 'Not specified' }}</span>
                 <span class="flex items-center gap-2"><i data-lucide="briefcase" class="size-4"></i>{{ $job->jobType?->name }}</span>
                 <span class="flex items-center gap-2"><i data-lucide="laptop" class="size-4"></i>{{ $job->workSetup?->name }}</span>
             </div>

@@ -22,7 +22,6 @@ class SavedJobController extends Controller
                 'job.category',
                 'job.jobType',
                 'job.workSetup',
-                'job.location',
             ])
             ->orderBy('saved_job_posts.title')
             ->paginate(12);

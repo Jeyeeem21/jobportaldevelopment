@@ -75,11 +75,11 @@
                 <div><small class="text-slate-400">Applied For</small><p class="mt-1 font-bold">{{ $application->job?->title }}</p></div>
                 <div><small class="text-slate-400">Application No.</small><p class="mt-1 font-bold">{{ $application->application_no }}</p></div>
                 <div><small class="text-slate-400">Applied Date</small><p class="mt-1 font-bold">{{ $application->applied_at?->format('M d, Y') }}</p></div>
-                <div><small class="text-slate-400">Expected Salary</small><p class="mt-1 font-bold">{{ $application->expected_salary ? '₱'.number_format($application->expected_salary, 2) : 'Not specified' }}</p></div>
+                <div><small class="text-slate-400">Expected Salary</small><p class="mt-1 font-bold">{{ $application->expected_salary ? ($siteSettings['currency'] ?? 'PHP').' '.number_format($application->expected_salary, 2) : 'Not specified' }}</p></div>
             </div>
 
             @if ($application->resume)
-                <a href="{{ asset('storage/'.$application->resume->file_path) }}" target="_blank" class="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 text-sm font-bold text-brand-700">
+                <a href="{{ route('applications.resumes.download', $application) }}" target="_blank" class="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 text-sm font-bold text-brand-700">
                     <i data-lucide="file-text" class="size-4"></i> View Resume
                 </a>
             @endif

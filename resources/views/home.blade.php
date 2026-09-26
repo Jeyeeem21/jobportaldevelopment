@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'OSY_SkiMat — Find Your Next Opportunity')
-@section('meta_description', 'Search thousands of jobs, explore top companies, and connect with trusted employers.')
+@section('title', \App\Models\SiteSetting::getValue('meta_title', ($siteSettings['name'] ?? 'JobPortal').' — Find Your Next Opportunity'))
+@section('meta_description', \App\Models\SiteSetting::getValue('meta_description', $siteSettings['description'] ?? ''))
 
 @section('content')
 <section class="relative overflow-hidden bg-gradient-to-br from-navy-950 via-[#082252] to-[#2a0d72] text-white">
@@ -11,15 +11,14 @@
 <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 28px 28px;"></div>
     <div class="relative mx-auto grid min-h-[620px] max-w-7xl items-center gap-12 px-5 py-16 lg:grid-cols-[1.08fr_.92fr] lg:px-8 lg:py-20">
         <div class="relative z-10">
-            <span class="font-serif text-lg italic text-amber-300">Your dream job is waiting</span>
+            <span class="font-serif text-lg italic text-amber-300">{{ \App\Models\SiteSetting::getValue('hero_badge', 'Your dream job is waiting') }}</span>
 
             <h1 class="mt-4 max-w-3xl font-display text-5xl font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-6xl lg:text-7xl">
-                Find the perfect job that fits
-                <span class="bg-gradient-to-r from-brand-300 to-fuchsia-400 bg-clip-text text-transparent">your life.</span>
+                {{ \App\Models\SiteSetting::getValue('hero_title', 'Find the perfect job that fits your life.') }}
             </h1>
 
             <p class="mt-6 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-                Explore thousands of opportunities from trusted companies and take the next step in your career journey.
+                {{ \App\Models\SiteSetting::getValue('hero_description', 'Explore opportunities from trusted companies and take the next step in your career journey.') }}
             </p>
 
             <div
@@ -177,7 +176,7 @@
         <div class="relative min-h-[430px] lg:min-h-[520px]">
             <div class="absolute inset-0 overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/5 shadow-2xl shadow-black/30">
                 <img
-                    src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=85"
+                    src="{{ \App\Models\SiteSetting::getValue('hero_image') ? asset('storage/'.\App\Models\SiteSetting::getValue('hero_image')) : 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=85' }}"
                     alt="Professionals collaborating"
                     class="h-full w-full object-cover opacity-90"
                 >
@@ -197,6 +196,7 @@
     </div>
 </section>
 
+@if(\App\Models\SiteSetting::getValue('show_home_stats', true))
 <section class="relative z-10 -mt-10">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <div class="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-300/40 sm:grid-cols-2 lg:grid-cols-4">
@@ -223,7 +223,9 @@
         </div>
     </div>
 </section>
+@endif
 
+@if(\App\Models\SiteSetting::getValue('show_categories', true))
 <section id="categories" class="py-24">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <div class="mx-auto max-w-2xl text-center">
@@ -300,7 +302,9 @@
         </div>
     </div>
 </section>
+@endif
 
+@if(\App\Models\SiteSetting::getValue('show_featured_jobs', true))
 <section class="bg-white py-20" id="featured-jobs">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -684,6 +688,7 @@
         </div>
     </div>
 </section>
+@endif
 
 <section id="companies" class="py-20">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">

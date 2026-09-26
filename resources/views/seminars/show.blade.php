@@ -52,7 +52,7 @@
                     <div class="flex justify-between">
                         <span>Fee</span>
                         <strong class="text-white">
-                            {{ $seminar->is_free ? 'Free' : '₱'.number_format($seminar->registration_fee, 2) }}
+                            {{ $seminar->is_free ? 'Free' : ($siteSettings['currency'] ?? 'PHP').' '.number_format($seminar->registration_fee, 2) }}
                         </strong>
                     </div>
                 </div>

@@ -31,7 +31,7 @@ class SaveJobRequest extends FormRequest
             'work_setup_id' => ['required', 'exists:work_setups,id'],
             'experience_level_id' => ['nullable', 'exists:experience_levels,id'],
             'education_level_id' => ['nullable', 'exists:education_levels,id'],
-            'city_id' => ['nullable', 'exists:cities,id'],
+            'location' => ['required', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string'],
             'responsibilities' => ['nullable', 'string'],

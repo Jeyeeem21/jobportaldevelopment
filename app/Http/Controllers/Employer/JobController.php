@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Employer;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Employer\SaveJobRequest;
-use App\Models\City;
 use App\Models\EducationLevel;
 use App\Models\ExperienceLevel;
 use App\Models\Job;
 use App\Models\JobCategory;
 use App\Models\JobType;
 use App\Models\Skill;
+use App\Models\SiteSetting;
 use App\Models\Seminar;
 use App\Models\WorkSetup;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +26,7 @@ class JobController extends Controller
         $company = $this->company($request);
 
         $jobs = $company->jobs()
-            ->with(['category', 'jobType', 'workSetup', 'city'])
+            ->with(['category', 'jobType', 'workSetup'])
             ->withCount('applications')
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('status', $request->status);
@@ -44,6 +44,8 @@ class JobController extends Controller
     public function create(Request $request): View
     {
         $company = $this->company($request);
+        abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
+        abort_if(SiteSetting::getValue('require_company_verification', true) && $this->company($request)->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
 
         return view('employer.jobs.create', array_merge(
             ['company' => $company, 'job' => new Job()],
@@ -54,6 +56,8 @@ class JobController extends Controller
     public function store(SaveJobRequest $request): RedirectResponse
     {
         $company = $this->company($request);
+        abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
+        abort_if(SiteSetting::getValue('require_company_verification', true) && $this->company($request)->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
         $seminarRequirement = $this->validateSeminarRequirement($request);
 
         $job = DB::transaction(function () use ($request, $company, $seminarRequirement): Job {
@@ -62,10 +66,14 @@ class JobController extends Controller
             $data['posted_by'] = $request->user()->id;
             $data['slug'] = $this->uniqueSlug($request->validated('title'));
             $data['reference_no'] = $this->referenceNumber();
-            $data['approval_status'] = 'pending';
+            $requiresApproval = SiteSetting::getValue('require_job_approval', true);
+            $data['approval_status'] = $requiresApproval ? 'pending' : 'approved';
+            $data['approved_by'] = null;
+            $data['approved_at'] = $requiresApproval ? null : now();
 
             if ($data['status'] === 'published') {
                 $data['published_at'] = now();
+                $data['expires_at'] = now()->addDays(max(1, (int) SiteSetting::getValue('job_expiration_days', 60)));
             }
 
             $job = Job::create($data);
@@ -91,7 +99,6 @@ class JobController extends Controller
             'workSetup',
             'experienceLevel',
             'educationLevel',
-            'city',
             'skills',
             'seminar',
         ])->loadCount('applications');
@@ -114,6 +121,7 @@ class JobController extends Controller
     public function update(SaveJobRequest $request, Job $job): RedirectResponse
     {
         $this->authorizeJob($request, $job);
+        abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
         $seminarRequirement = $this->validateSeminarRequirement($request);
 
         DB::transaction(function () use ($request, $job, $seminarRequirement): void {
@@ -130,8 +138,13 @@ class JobController extends Controller
                 $data['published_at'] = now();
             }
 
-            if ($job->isDirty('title') || $request->boolean('resubmit_for_approval')) {
-                $data['approval_status'] = 'pending';
+            $titleChanged = $job->title !== $request->validated('title');
+
+            if (($titleChanged && SiteSetting::getValue('require_job_approval', true)) || $request->boolean('resubmit_for_approval')) {
+                $requiresApproval = SiteSetting::getValue('require_job_approval', true);
+            $data['approval_status'] = $requiresApproval ? 'pending' : 'approved';
+            $data['approved_by'] = null;
+            $data['approved_at'] = $requiresApproval ? null : now();
                 $data['approved_by'] = null;
                 $data['approved_at'] = null;
                 $data['rejection_reason'] = null;
@@ -260,10 +273,6 @@ class JobController extends Controller
                 ->get(),
             'educationLevels' => EducationLevel::query()
                 ->orderBy('sort_order')
-                ->get(),
-            'cities' => City::query()
-                ->with('region')
-                ->orderBy('name')
                 ->get(),
             'skills' => Skill::query()
                 ->where('is_active', true)

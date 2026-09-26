@@ -3,13 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin Portal') — {{ config('app.name', 'JobPortal') }}</title>
+    <title>@yield('title', 'Admin Portal') — {{ $siteSettings['name'] ?? config('app.name', 'JobPortal') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    @if(!empty($siteSettings['favicon']))
+        <link rel="icon" href="{{ asset('storage/'.$siteSettings['favicon']) }}">
+    @endif
 </head>
 <body x-data="{ sidebarOpen: false }" class="min-h-screen bg-slate-100 font-sans text-slate-900">
 <div class="min-h-screen lg:grid lg:grid-cols-[290px_minmax(0,1fr)]">

@@ -114,11 +114,6 @@ class Job extends Model
         return $this->belongsTo(Seminar::class, 'seminar_id');
     }
 
-    public function city(): BelongsTo
-    {
-        return $this->belongsTo(City::class);
-    }
-
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');

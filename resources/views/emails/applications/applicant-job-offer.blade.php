@@ -11,7 +11,7 @@
 <p style="margin:18px 0 0;line-height:1.7;color:#475569;">Hi {{ $application->applicant?->first_name ?? 'Applicant' }}, {{ $application->job?->company?->name }} has sent you a job offer.</p>
 <div style="margin:26px 0;padding:22px;border-radius:18px;background:#f8fafc;">
 <p><strong>Job:</strong> {{ $application->job?->title }}</p>
-@if($offeredSalary)<p><strong>Offered Salary:</strong> ₱{{ number_format($offeredSalary,2) }}</p>@endif
+@if($offeredSalary)<p><strong>Offered Salary:</strong> {{ $siteSettings['currency'] ?? 'PHP' }} {{ number_format($offeredSalary,2) }}</p>@endif
 @if($startDate)<p><strong>Proposed Start Date:</strong> {{ $startDate }}</p>@endif
 @if($offerMessage)<p><strong>Message:</strong> {{ $offerMessage }}</p>@endif
 </div>

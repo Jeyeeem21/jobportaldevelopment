@@ -55,7 +55,7 @@ class SkillMatchingService
         foreach ($jobSkills as $jobSkill) {
             $weight = max(
                 1,
-                min(5, (int) $jobSkill->weight)
+                min(5, (int) ($jobSkill->weight ?: 3))
             );
 
             $possible += $weight;
@@ -95,12 +95,12 @@ class SkillMatchingService
 
             $proficiency = $this->proficiencyScore(
                 $applicantSkill->proficiency_level,
-                $jobSkill->minimum_proficiency
+                $jobSkill->minimum_proficiency ?: 'beginner'
             );
 
             $experience = $this->experienceScore(
-                $applicantSkill->years_experience,
-                $jobSkill->minimum_years_experience
+                $applicantSkill->years_experience ?? $applicantSkill->years_of_experience,
+                $jobSkill->minimum_years_experience ?? $jobSkill->minimum_years
             );
 
             $factor =
