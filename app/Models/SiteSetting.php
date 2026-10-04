@@ -16,20 +16,21 @@ class SiteSetting extends Model
 
     public static function getValue(string $key, mixed $default = null): mixed
     {
-        return Cache::rememberForever("site_setting:{$key}", function () use ($key, $default) {
+        $setting = Cache::rememberForever("site_setting:v2:{$key}", function () use ($key) {
             $setting = static::query()->where('key', $key)->first();
-
-            if (! $setting) {
-                return $default;
-            }
-
-            return match ($setting->type) {
-                'boolean' => filter_var($setting->value, FILTER_VALIDATE_BOOLEAN),
-                'integer' => (int) $setting->value,
-                'json' => json_decode($setting->value ?? '[]', true),
-                default => $setting->value,
-            };
+            return $setting ? ['type' => $setting->type, 'value' => $setting->value] : null;
         });
+
+        if (! $setting || $setting['value'] === null) {
+            return $default;
+        }
+
+        return match ($setting['type']) {
+            'boolean' => filter_var($setting['value'], FILTER_VALIDATE_BOOLEAN),
+            'integer' => (int) $setting['value'],
+            'json' => json_decode($setting['value'], true),
+            default => $setting['value'],
+        };
     }
 
     public static function putValue(
@@ -56,5 +57,6 @@ class SiteSetting extends Model
         );
 
         Cache::forget("site_setting:{$key}");
+        Cache::forget("site_setting:v2:{$key}");
     }
 }

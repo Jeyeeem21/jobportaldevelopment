@@ -82,37 +82,14 @@
                     <option value="">All education levels</option>
 
                     
-<div data-datatable-wrapper class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-    <table data-local-datatable class="min-w-full">
-        <thead>
-            <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
-                <th class="px-4 py-4">Lookups</th>
-                <th class="px-4 py-4 text-right">Details / Action</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-            @foreach($educationLevels as $educationLevel)
-                <tr>
-                    <td class="px-4 py-5 align-top">
-                        <div class="text-sm font-semibold text-slate-900">
-                            {'{'} $educationLevel->title ?? $educationLevel->name ?? $educationLevel->full_name ?? $educationLevel->reference_no ?? 'Record' {'}'}
-                        </div>
-                    </td>
-                    <td class="px-4 py-5 align-top">
-
-                        <option
+@foreach($educationLevels as $educationLevel)
+<option
                             value="{{ $educationLevel->id }}"
                             @selected((string) request('education_level_id') === (string) $educationLevel->id)
                         >
                             {{ $educationLevel->name }}
                         </option>
-                    
-                    </td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-</div>
+@endforeach
 
                 </select>
             </form>

@@ -19,6 +19,7 @@ class RegisteredUserController extends Controller
     public function create(): View
     {
         abort_if(SiteSetting::getValue('registration_enabled', true) === false, 404);
+        abort_unless(SiteSetting::getValue('allow_applicant_registration', true) || SiteSetting::getValue('allow_employer_registration', true), 404);
         return view('auth.register');
     }
 

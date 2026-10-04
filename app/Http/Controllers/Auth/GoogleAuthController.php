@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\ApplicantProfile;
+use App\Models\SiteSetting;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -72,9 +74,7 @@ class GoogleAuthController extends Controller
              * Applicant just because the same Google email was used.
              */
             if ($user && $user->role !== 'applicant') {
-                throw new \DomainException(
-                    'Google sign-in is available for Applicant accounts only.'
-                );
+                throw ValidationException::withMessages(['google' => 'Google sign-in is available for Applicant accounts only.']);
             }
 
             /*
@@ -85,9 +85,7 @@ class GoogleAuthController extends Controller
                     $user->google_id
                     && $user->google_id !== $googleId
                 ) {
-                    throw new \DomainException(
-                        'This applicant account is already linked to another Google account.'
-                    );
+                    throw ValidationException::withMessages(['google' => 'This applicant account is already linked to another Google account.']);
                 }
 
                 $user->google_id = $googleId;
@@ -114,6 +112,10 @@ class GoogleAuthController extends Controller
             /*
              * New Google user = Applicant only.
              */
+            if (! SiteSetting::getValue('registration_enabled', true) || ! SiteSetting::getValue('allow_applicant_registration', true)) {
+                throw ValidationException::withMessages(['google' => 'Applicant registration is currently disabled.']);
+            }
+
             [$firstName, $lastName] = $this->splitName(
                 $googleUser->getName()
             );

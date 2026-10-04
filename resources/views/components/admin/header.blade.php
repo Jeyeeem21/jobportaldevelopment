@@ -1,6 +1,6 @@
 <header class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white/95 px-5 backdrop-blur sm:px-7 lg:px-10">
     <div class="flex items-center gap-4">
-        <button @click="sidebarOpen=true" class="grid size-11 place-items-center rounded-2xl border border-slate-200 lg:hidden"><i data-lucide="menu" class="size-5"></i></button>
+        <button aria-label="Open navigation" @click="sidebarOpen=true" class="grid size-11 place-items-center rounded-2xl border border-slate-200 lg:hidden"><i data-lucide="menu" class="size-5"></i></button>
         <div><p class="text-xs text-slate-400">{{ now()->format('l, F d') }}</p><h1 class="font-display text-lg font-extrabold">@yield('page_title','Admin Portal')</h1></div>
     </div>
     <div class="flex items-center gap-3">

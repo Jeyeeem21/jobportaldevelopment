@@ -56,7 +56,9 @@ return new class extends Migration
             $table->index(['work_setup_id', 'status'], 'jobs_city_id_work_setup_id_status_index');
             $table->index(['company_id', 'status', 'approval_status']);
             $table->index(['is_featured', 'published_at']);
-            $table->fullText(['title', 'description']);
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                $table->fullText(['title', 'description']);
+            }
         });
     }
 

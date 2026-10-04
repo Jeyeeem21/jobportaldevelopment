@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Resume Guide — OSY_SkiMat')
+@section('title', 'Resume Guide — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', 'Learn how to create a professional and effective resume.')
 
 @section('content')

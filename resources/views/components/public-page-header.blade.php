@@ -1,5 +1,5 @@
 @props([
-    'eyebrow' => 'Explore OSY_SkiMat',
+    'eyebrow' => 'Explore Opportunities',
     'title',
     'description',
 ])

@@ -68,7 +68,7 @@ class CompanyController extends Controller
                 'registration_number',
             ]);
 
-            $data['slug'] = $this->uniqueSlug(
+            $data['slug'] = $company?->slug ?: $this->uniqueSlug(
                 $request->validated('name'),
                 $company?->id
             );

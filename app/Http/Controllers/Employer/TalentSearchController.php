@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\TalentSearchService;
 use Illuminate\View\View;
+use Illuminate\Http\Request;
 
 class TalentSearchController extends Controller
 {
@@ -13,10 +14,10 @@ class TalentSearchController extends Controller
     {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('employer.talents.index', [
-            'applicants' => $this->talents->search(),
+            'applicants' => $this->talents->search($request),
         ]);
     }
 

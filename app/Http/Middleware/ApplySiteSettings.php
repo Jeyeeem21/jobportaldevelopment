@@ -11,6 +11,7 @@ class ApplySiteSettings
 {
     public function handle(Request $request, Closure $next): Response
     {
+        abort_if($request->user() && $request->user()->status !== 'active' && ! $request->routeIs('logout'), 403, 'Your account is not active. Please contact support.');
         /*
         |--------------------------------------------------------------------------
         | Force HTTPS
@@ -81,7 +82,7 @@ class ApplySiteSettings
              * This prevents maintenance mode from interfering with
              * logout and other authentication operations.
              */
-            if ($request->routeIs('login', 'logout')) {
+            if ($request->routeIs('login', 'login.store', 'logout')) {
                 return $next($request);
             }
 

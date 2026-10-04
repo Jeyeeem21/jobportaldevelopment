@@ -26,7 +26,7 @@
             </span>
         </a>
 
-        <button @click="sidebarOpen = false" class="text-slate-400 lg:hidden">
+        <button aria-label="Close navigation" @click="sidebarOpen = false" class="text-slate-400 lg:hidden">
             <i data-lucide="x" class="size-5"></i>
         </button>
     </div>

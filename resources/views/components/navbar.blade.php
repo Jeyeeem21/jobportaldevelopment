@@ -11,11 +11,11 @@
                         data-lucide="briefcase-business" class="size-5"></i></span>
             @endif
 
-            <span>
+            <span class="min-w-0">
                 <strong
-                    class="block font-display text-xl leading-tight">{{ $siteSettings['name'] ?? 'JobPortal' }}</strong>
+                    class="block max-w-40 truncate font-display text-xl leading-tight sm:max-w-56">{{ $siteSettings['name'] ?? 'JobPortal' }}</strong>
                 <small
-                    class="block text-[10px] tracking-wide text-slate-400">{{ $siteSettings['tagline'] ?? '' }}</small>
+                    class="block max-w-40 truncate text-[10px] tracking-wide text-slate-400 sm:max-w-56">{{ $siteSettings['tagline'] ?? '' }}</small>
             </span>
         </a>
 
@@ -142,6 +142,7 @@
     <div x-cloak x-show="mobileOpen" x-transition
         class="max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-white/10 bg-navy-950 px-5 pb-5 lg:hidden">
         <nav class="grid gap-1 py-4">
+            <a href="{{ route('seminars.index') }}" class="rounded-xl px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white">Seminars</a>
             <a href="{{ route('jobs.index') }}"
                 class="rounded-xl px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white">
                 Find Jobs
@@ -199,10 +200,12 @@
                     Login
                 </a>
 
+                @if (\App\Models\SiteSetting::getValue('registration_enabled', true))
                 <a href="{{ route('register') }}"
                     class="rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-4 py-3 text-center text-sm font-bold text-white">
                     Register
                 </a>
+                @endif
             @endauth
         </div>
     </div>

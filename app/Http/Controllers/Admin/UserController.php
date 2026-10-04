@@ -51,9 +51,9 @@ class UserController extends Controller
         ]);
 
         abort_if(
-            $request->user()->id === $user->id && $data['status'] !== 'active',
+            $request->user()->id === $user->id && ($data['status'] !== 'active' || $data['role'] !== 'admin'),
             422,
-            'You cannot deactivate your own admin account.'
+            'You cannot deactivate or remove the admin role from your own account.'
         );
 
         $user->update($data);

@@ -14,7 +14,7 @@
     </button>
 
     <div x-cloak x-show="open" x-transition @click.outside="open=false"
-        class="absolute right-0 z-50 mt-3 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        class="fixed right-4 top-20 z-50 mt-3 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:right-0 sm:top-auto">
         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div>
                 <strong class="text-sm">Notifications</strong>

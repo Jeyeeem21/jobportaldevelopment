@@ -8,6 +8,31 @@ use Illuminate\View\View;
 
 class ResourceController extends Controller
 {
+    public function terms(): View
+    {
+        return view('resources.legal', ['title' => 'Terms of Service', 'content' => \App\Models\SiteSetting::getValue('terms_of_service', '')]);
+    }
+
+    public function privacy(): View
+    {
+        return view('resources.legal', ['title' => 'Privacy Policy', 'content' => \App\Models\SiteSetting::getValue('privacy_policy', '')]);
+    }
+
+    public function article(string $slug): View
+    {
+        $resource = $this->latestResources()->first(fn ($item) => \Illuminate\Support\Str::slug($item['title']) === $slug);
+        abort_unless($resource, 404);
+        $tips = match ($resource['category']) {
+            'Career Planning' => ['List the tasks you enjoy and the skills you can transfer to a new role.', 'Compare job requirements with your current experience and choose one skill to develop.', 'Update your resume with relevant examples and prepare a clear explanation of your career change.'],
+            'Remote Work' => ['Agree on working hours, communication channels, and expected results with your team.', 'Prepare a quiet workspace and check your internet and equipment before meetings.', 'Share progress regularly and take breaks that help you maintain a sustainable routine.'],
+            'Companies' => ['Read the job description and learn how the company describes its work and values.', 'Ask the interviewer about teamwork, feedback, working hours, and training.', 'Compare their answers with your own priorities before accepting an offer.'],
+            'Networking' => ['Introduce yourself with a short explanation of your experience and interests.', 'Ask thoughtful questions and listen to what other professionals share.', 'Follow up respectfully and keep in touch by sharing useful information.'],
+            'Personal Brand' => ['Use an accurate headline that describes your skills and the work you want.', 'Keep your experience, resume, and contact details up to date.', 'Review your profile visibility and share only information you want employers to see.'],
+            default => ['Choose a specific career goal and define a realistic next step.', 'Identify a skill to practice and find opportunities to demonstrate it.', 'Review your progress regularly and update your plan as your priorities change.'],
+        };
+        return view('resources.article', compact('resource', 'tips'));
+    }
+
     public function index(): View
     {
         return view('resources.index', [

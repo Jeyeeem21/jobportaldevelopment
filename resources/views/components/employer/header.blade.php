@@ -1,6 +1,6 @@
 <header class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white/95 px-5 backdrop-blur sm:px-7 lg:px-10">
     <div class="flex items-center gap-4">
-        <button @click="sidebarOpen = true" class="grid size-11 place-items-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm lg:hidden">
+        <button aria-label="Open navigation" @click="sidebarOpen = true" class="grid size-11 place-items-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm lg:hidden">
             <i data-lucide="menu" class="size-5"></i>
         </button>
 

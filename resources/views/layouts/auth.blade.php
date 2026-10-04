@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="@yield('meta_description', 'Access your OSY_SkiMat account.')">
+    <meta name="description" content="@yield('meta_description', 'Access your '.($siteSettings['name'] ?? 'JobPortal').' account.')">
     <title>@yield('title', 'Account') — {{ $siteSettings['name'] ?? config('app.name', 'JobPortal') }}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,13 +34,17 @@
 
             <a href="{{ route('home') }}" class="relative z-10 flex shrink-0 items-center gap-3">
                 <span class="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 via-cyan-500 to-blue-600 shadow-xl">
+                    @if(!empty($siteSettings['logo']))
+                        <img src="{{ asset('storage/'.$siteSettings['logo']) }}" alt="{{ $siteSettings['name'] }}" class="h-full w-full rounded-2xl object-contain">
+                    @else
                     <i data-lucide="briefcase-business" class="size-6"></i>
+                    @endif
                 </span>
 
                 <span>
-                    <strong class="block font-display text-2xl">OSY_SkiMat</strong>
+                    <strong class="block font-display text-2xl">{{ $siteSettings['name'] ?? 'JobPortal' }}</strong>
                     <small class="text-xs text-slate-300">
-                        Find Opportunities. Build Futures.
+                        {{ $siteSettings['tagline'] ?? '' }}
                     </small>
                 </span>
             </a>
@@ -74,7 +78,7 @@
             </div>
 
             <p class="relative z-10 shrink-0 text-xs text-slate-400">
-                © {{ date('Y') }} OSY_SkiMat. All rights reserved.
+                © {{ date('Y') }} {{ $siteSettings['name'] ?? 'JobPortal' }}. All rights reserved.
             </p>
         </section>
 
@@ -92,9 +96,13 @@
                 <div class="my-auto w-full max-w-xl pt-12 lg:pt-8">
                     <a href="{{ route('home') }}" class="mb-8 flex items-center justify-center gap-3 lg:hidden">
                         <span class="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 via-cyan-500 to-blue-600 text-white">
+                            @if(!empty($siteSettings['logo']))
+                                <img src="{{ asset('storage/'.$siteSettings['logo']) }}" alt="{{ $siteSettings['name'] }}" class="h-full w-full rounded-2xl object-contain">
+                            @else
                             <i data-lucide="briefcase-business" class="size-5"></i>
+                            @endif
                         </span>
-                        <strong class="font-display text-2xl">OSY_SkiMat</strong>
+                        <strong class="min-w-0 break-words font-display text-2xl">{{ $siteSettings['name'] ?? 'JobPortal' }}</strong>
                     </a>
 
                     @if (session('success'))
@@ -107,7 +115,7 @@
                     @yield('content')
 
                     <p class="mt-8 text-center text-xs text-slate-400 lg:hidden">
-                        © {{ date('Y') }} OSY_SkiMat. All rights reserved.
+                        © {{ date('Y') }} {{ $siteSettings['name'] ?? 'JobPortal' }}. All rights reserved.
                     </p>
                 </div>
             </div>

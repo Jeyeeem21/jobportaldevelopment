@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', $pageTitle . ' — OSY_SkiMat')
+@section('title', $pageTitle . ' — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', $pageDescription)
 
 @section('content')

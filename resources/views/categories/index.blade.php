@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Job Categories — OSY_SkiMat')
+@section('title', 'Job Categories — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', 'Browse jobs by category and discover opportunities that match your skills.')
 
 @section('content')

@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', $company->name.' — OSY_SkiMat')
+@section('title', $company->name.' — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($company->description), 155))
 
 @section('content')

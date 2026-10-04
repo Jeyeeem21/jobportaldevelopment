@@ -6,12 +6,19 @@ use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 
 class TalentSearchService
 {
-    public function search(): Collection
+    public function search(Request $request): Collection
     {
-        return User::query()
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:255'],
+            'skills' => ['nullable', 'array', 'max:30'],
+            'skills.*' => ['integer', 'exists:skills,id'],
+        ]);
+
+        $query = User::query()
             ->where('role', 'applicant')
             ->where('status', 'active')
             ->whereHas('applicantProfile', fn (Builder $q) => $q->where('is_searchable', true))
@@ -22,8 +29,21 @@ class TalentSearchService
                 'resumes' => fn ($q) => $q->where('is_public', true)->latest(),
             ])
             ->orderBy('last_name')
-            ->orderBy('first_name')
-            ->get();
+            ->orderBy('first_name');
+
+        foreach (preg_split('/\s+/', trim($data['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $term) {
+            $query->where(function (Builder $names) use ($term) {
+                $names->where('first_name', 'like', "%{$term}%")
+                    ->orWhere('last_name', 'like', "%{$term}%")
+                    ->orWhereHas('applicantProfile', fn (Builder $profile) => $profile->where('headline', 'like', "%{$term}%"));
+            });
+        }
+        foreach (array_unique($data['skills'] ?? []) as $skillId) {
+            $query->whereHas('applicantProfile', fn (Builder $profile) => $profile->where('skills_public', true))
+                ->whereHas('applicantSkills', fn (Builder $skills) => $skills->where('skill_id', $skillId));
+        }
+
+        return $query->get();
     }
 
     public function skills()

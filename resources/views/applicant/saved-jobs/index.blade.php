@@ -19,25 +19,8 @@
 @if ($savedJobs->isNotEmpty())
     <div class="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         
-<div data-datatable-wrapper class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-    <table data-local-datatable class="min-w-full">
-        <thead>
-            <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
-                <th class="px-4 py-4">Saved Jobs</th>
-                <th class="px-4 py-4 text-right">Details / Action</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-            @foreach($savedJobs as $savedJob)
-                <tr>
-                    <td class="px-4 py-5 align-top">
-                        <div class="text-sm font-semibold text-slate-900">
-                            {'{'} $savedJob->title ?? $savedJob->name ?? $savedJob->full_name ?? $savedJob->reference_no ?? 'Record' {'}'}
-                        </div>
-                    </td>
-                    <td class="px-4 py-5 align-top">
-
-            <article class="relative">
+@foreach ($savedJobs as $savedJob)
+<article class="relative">
                 <x-public-job-card :job="$savedJob->job" />
 
                 <form action="{{ route('applicant.saved-jobs.destroy', $savedJob) }}" method="POST" class="absolute right-4 top-4">
@@ -48,13 +31,7 @@
                     </button>
                 </form>
             </article>
-        
-                    </td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-</div>
+@endforeach
 
     </div>
 

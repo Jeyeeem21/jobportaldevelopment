@@ -211,6 +211,7 @@ class SkillMatchingService
         float $minimum = 30
     ) {
         $jobs = Job::query()
+            ->published()
             ->with([
                 'company',
                 'category',

@@ -86,6 +86,8 @@ Route::get(
 )->name('certificates.verify');
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/terms', [ResourceController::class, 'terms'])->name('terms');
+Route::get('/privacy', [ResourceController::class, 'privacy'])->name('privacy');
 
 /*
 |--------------------------------------------------------------------------
@@ -139,6 +141,7 @@ Route::prefix('resources')
         Route::get('/', 'index')->name('index');
         Route::get('/resume-guide', 'resumeGuide')->name('resume-guide');
         Route::get('/interview-tips', 'interviewTips')->name('interview-tips');
+        Route::get('/articles/{slug}', 'article')->name('article');
     });
 
 /*

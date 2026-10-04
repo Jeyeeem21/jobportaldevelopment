@@ -114,6 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const to = Math.min(from + pageSize, result.length);
             const visible = new Set(result.slice(from, to));
 
+            result.forEach((row) => tbody.appendChild(row));
+
             rows.forEach((row) => row.classList.toggle('hidden', !visible.has(row)));
 
             info.textContent = result.length

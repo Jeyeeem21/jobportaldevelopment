@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Interview Tips — OSY_SkiMat')
+@section('title', 'Interview Tips — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', 'Prepare for job interviews with practical tips and sample questions.')
 
 @section('content')

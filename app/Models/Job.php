@@ -156,6 +156,7 @@ class Job extends Model
         return $query
             ->where('status', 'published')
             ->where('approval_status', 'approved')
+            ->whereHas('company', fn (Builder $company) => $company->where('status', 'active'))
             ->where(function (Builder $subQuery) {
                 $subQuery
                     ->whereNull('expires_at')

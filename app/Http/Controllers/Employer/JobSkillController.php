@@ -30,7 +30,7 @@ class JobSkillController extends Controller
 
         $data = $request->validate([
             'skills'=>['nullable','array','max:30'],
-            'skills.*.skill_id'=>['required','exists:skills,id'],
+            'skills.*.skill_id'=>['required','distinct','exists:skills,id'],
             'skills.*.is_required'=>['nullable','boolean'],
             'skills.*.weight'=>['required','integer','min:1','max:5'],
             'skills.*.minimum_proficiency'=>['required','in:beginner,intermediate,advanced,expert'],

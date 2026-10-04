@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Career Resources — OSY_SkiMat')
+@section('title', 'Career Resources — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', 'Career guides, resume advice, interview preparation, and job search resources.')
 
 @section('content')
@@ -175,7 +175,7 @@
                             {{ $resource['reading_time'] }}
                         </span>
 
-                        <a href="#" class="inline-flex items-center gap-2 text-sm font-extrabold text-brand-600">
+                        <a href="{{ route('resources.article', \Illuminate\Support\Str::slug($resource['title'])) }}" class="inline-flex items-center gap-2 text-sm font-extrabold text-brand-600">
                             Read Article
                             <i data-lucide="arrow-right" class="size-4"></i>
                         </a>
@@ -195,26 +195,16 @@
 
             <div>
                 <h2 class="font-display text-2xl font-extrabold">
-                    Get career advice in your inbox
+                    Put your career plans into action
                 </h2>
 
                 <p class="mt-1 text-sm text-white/80">
-                    Receive practical job search and career development tips every week.
+                    Browse current opportunities and use these guides to prepare your next application.
                 </p>
             </div>
         </div>
 
-        <form class="grid w-full max-w-xl gap-3 sm:grid-cols-[1fr_auto]">
-            <input
-                type="email"
-                placeholder="Enter your email address"
-                class="min-h-14 rounded-xl border-0 bg-white px-5 text-sm text-slate-900 outline-none"
-            >
-
-            <button class="min-h-14 rounded-xl bg-navy-950 px-6 text-sm font-extrabold">
-                Subscribe
-            </button>
-        </form>
+        <a href="{{ route('jobs.index') }}" class="inline-flex min-h-14 items-center justify-center rounded-xl bg-navy-950 px-6 text-sm font-bold text-white shadow-xl">Browse Current Jobs</a>
     </div>
 </section>
 @endsection

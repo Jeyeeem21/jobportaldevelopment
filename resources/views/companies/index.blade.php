@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Companies — OSY_SkiMat')
+@section('title', 'Companies — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', 'Explore trusted companies and discover their open positions.')
 
 @section('content')
@@ -17,20 +17,20 @@
             action="{{ route('companies.index') }}"
             class="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/40 md:grid-cols-[1fr_280px]"
         >
-            <label class="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
+            <label class="flex min-w-0 min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
                 <i data-lucide="search" class="size-5 shrink-0 text-slate-400"></i>
                 <input
                     name="keyword"
                     value="{{ request('keyword') }}"
                     placeholder="Search company name"
-                    class="w-full border-0 bg-transparent text-sm outline-none"
+                    class="min-w-0 w-full border-0 bg-transparent text-sm outline-none"
                  data-live-search>
             </label>
 
             <select
                 name="industry"
                 onchange="this.form.submit()"
-                class="min-h-14 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+                class="min-w-0 w-full min-h-14 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
             >
                 <option value="">All industries</option>
                 @foreach ($industries as $industry)
@@ -54,7 +54,7 @@
         @if ($companies->isNotEmpty())
             <div class="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 @foreach ($companies as $company)
-                    <article class="group flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl">
+                    <article class="group flex min-w-0 h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl">
                         <div class="flex items-start gap-4">
                             <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                                 @if ($company->logo)

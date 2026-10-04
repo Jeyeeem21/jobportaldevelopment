@@ -25,6 +25,7 @@
         @elseif (
             $job->status === 'published'
             && $job->approval_status === 'approved'
+            && \App\Models\SiteSetting::getValue('application_enabled', true)
             && (
                 ! $job->application_deadline
                 || $job->application_deadline->isFuture()

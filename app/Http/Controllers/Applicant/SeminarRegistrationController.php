@@ -74,7 +74,7 @@ class SeminarRegistrationController extends Controller
             abort_unless(
                 $lockedSeminar->status === 'published'
                 && ! $lockedSeminar->registration_deadline?->isPast()
-                && ! $lockedSeminar->seminar_date->isPast(),
+                && ! $lockedSeminar->seminarStartAt()->isPast(),
                 422,
                 'Registration for this seminar is closed.'
             );

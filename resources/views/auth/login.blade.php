@@ -1,7 +1,7 @@
 @extends('layouts.auth')
 
 @section('title', 'Login')
-@section('meta_description', 'Login to your OSY_SkiMat account.')
+@section('meta_description', 'Login to your '.($siteSettings['name'] ?? 'JobPortal').' account.')
 
 @section('content')
 <div class="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-300/40 sm:p-9">
@@ -126,7 +126,7 @@
 
     <div class="my-7 flex items-center gap-4">
         <span class="h-px flex-1 bg-slate-200"></span>
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">New to OSY_SkiMat?</span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">New to {{ $siteSettings['name'] ?? 'JobPortal' }}?</span>
         <span class="h-px flex-1 bg-slate-200"></span>
     </div>
 

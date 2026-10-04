@@ -81,8 +81,7 @@ class CompanyController extends Controller
             'companySize',
             'jobs' => function ($query) {
                 $query
-                    ->where('status', 'published')
-                    ->where('approval_status', 'approved')
+                    ->published()
                     ->latest('published_at');
             },
         ]);

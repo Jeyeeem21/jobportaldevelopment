@@ -53,12 +53,12 @@
 
             <div class="absolute -left-4 top-10 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 p-4 shadow-2xl shadow-orange-950/30 sm:left-4">
                 <span class="grid size-10 place-items-center rounded-xl bg-white/15"><i data-lucide="briefcase" class="size-5"></i></span>
-                <span><strong class="block text-sm">10,000+</strong><small class="text-xs text-white/80">Jobs available</small></span>
+                <span><strong class="block text-sm">{{ number_format($portalStats['jobs']) }}</strong><small class="text-xs text-white/80">Jobs available</small></span>
             </div>
 
             <div class="absolute -right-4 bottom-10 flex items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 p-4 shadow-2xl shadow-emerald-950/30 sm:right-4">
                 <span class="grid size-10 place-items-center rounded-xl bg-white/15"><i data-lucide="users" class="size-5"></i></span>
-                <span><strong class="block text-sm">Join 50,000+</strong><small class="text-xs text-white/80">Happy job seekers</small></span>
+                <span><strong class="block text-sm">Join {{ number_format($portalStats['applicants']) }}</strong><small class="text-xs text-white/80">Happy job seekers</small></span>
             </div>
         </div>
     </div>
@@ -145,10 +145,10 @@
         <div class="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-300/40 sm:grid-cols-2 lg:grid-cols-4">
             @php
                 $stats = [
-                    ['users', '50,000+', 'Active Job Seekers', 'bg-blue-50 text-blue-600'],
-                    ['building-2', '15,000+', 'Companies Hiring', 'bg-emerald-50 text-emerald-600'],
-                    ['briefcase-business', '10,000+', 'Job Openings', 'bg-brand-50 text-brand-600'],
-                    ['badge-check', '25,000+', 'Successful Hires', 'bg-orange-50 text-orange-600'],
+                    ['users', number_format($portalStats['applicants']), 'Active Job Seekers', 'bg-blue-50 text-blue-600'],
+                    ['building-2', number_format($portalStats['companies']), 'Companies Hiring', 'bg-emerald-50 text-emerald-600'],
+                    ['briefcase-business', number_format($portalStats['jobs']), 'Job Openings', 'bg-brand-50 text-brand-600'],
+                    ['badge-check', number_format($portalStats['hires']), 'Successful Hires', 'bg-orange-50 text-orange-600'],
                 ];
             @endphp
 
@@ -187,60 +187,18 @@
         </div>
 
         <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            @forelse ($categories as $category)
+                <x-category-card
+                    :icon="$category->icon ?: 'layers-3'"
+                    :title="$category->name"
+                    :jobs="number_format($category->published_jobs_count).' jobs available'"
+                    gradient="from-blue-600 to-indigo-900"
+                    :button="route('jobs.index', ['category' => $category->slug])"
+                />
+            @empty
+                <p class="col-span-full text-center text-sm text-slate-500">Job categories will appear here when available.</p>
+            @endforelse
 
-            {{-- Food & Hospitality --}}
-            <x-category-card
-                icon="utensils"
-                title="Food & Hospitality"
-                jobs="Service Crew, Kitchen & Hotel"
-                gradient="from-orange-500 to-red-700"
-                button="{{ route('jobs.index', ['category' => 'Food & Hospitality']) }}"
-            />
-
-            {{-- Retail & Sales --}}
-            <x-category-card
-                icon="shopping-bag"
-                title="Retail & Sales"
-                jobs="Store Crew, Sales & Merchandising"
-                gradient="from-emerald-500 to-emerald-800"
-                button="{{ route('jobs.index', ['category' => 'Retail & Sales']) }}"
-            />
-
-            {{-- Skilled Trades --}}
-            <x-category-card
-                icon="hammer"
-                title="Skilled Trades"
-                jobs="Construction, Welding & Electrical"
-                gradient="from-blue-600 to-indigo-900"
-                button="{{ route('jobs.index', ['category' => 'Skilled Trades']) }}"
-            />
-
-            {{-- Logistics & Delivery --}}
-            <x-category-card
-                icon="truck"
-                title="Logistics & Delivery"
-                jobs="Warehouse, Delivery & Packing"
-                gradient="from-violet-500 to-purple-800"
-                button="{{ route('jobs.index', ['category' => 'Logistics & Delivery']) }}"
-            />
-
-            {{-- Automotive & Repair --}}
-            <x-category-card
-                icon="wrench"
-                title="Automotive & Repair"
-                jobs="Mechanic, Technician & Maintenance"
-                gradient="from-slate-600 to-slate-900"
-                button="{{ route('jobs.index', ['category' => 'Automotive & Repair']) }}"
-            />
-
-            {{-- Production & Manufacturing --}}
-            <x-category-card
-                icon="factory"
-                title="Production"
-                jobs="Factory, Machine & Production"
-                gradient="from-cyan-500 to-teal-800"
-                button="{{ route('jobs.index', ['category' => 'Production & Manufacturing']) }}"
-            />
 
         </div>
     </div>
@@ -525,7 +483,7 @@
                         </div>
 
                         <a
-                            href="{{ route('register', ['role' => 'applicant']) }}"
+                            href="{{ route(auth()->check() ? 'dashboard' : (\App\Models\SiteSetting::getValue('registration_enabled', true) && \App\Models\SiteSetting::getValue('allow_applicant_registration', true) ? 'register' : 'login')) }}"
                             class="mt-7 flex min-h-12 items-center justify-center rounded-xl bg-gradient-to-r from-brand-500 to-fuchsia-500 text-sm font-extrabold text-white"
                         >
                             Create Profile Now
@@ -596,7 +554,7 @@
                         </p>
 
                         <a
-                            href="{{ route('register', ['role' => 'applicant']) }}"
+                            href="{{ route(auth()->check() ? 'dashboard' : (\App\Models\SiteSetting::getValue('registration_enabled', true) && \App\Models\SiteSetting::getValue('allow_applicant_registration', true) ? 'register' : 'login')) }}"
                             class="mt-6 inline-flex items-center gap-2 text-sm font-extrabold"
                         >
                             Find Opportunities
@@ -642,18 +600,20 @@
                 <h2 class="mt-3 font-display text-4xl font-extrabold tracking-tight text-slate-900">Top Companies Hiring</h2>
             </div>
 
-            <a href="#" class="inline-flex items-center gap-2 text-sm font-bold text-brand-600">
+            <a href="{{ route('companies.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-brand-600">
                 View All Companies
                 <i data-lucide="arrow-right" class="size-4"></i>
             </a>
         </div>
 
         <div class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
-            @foreach (['Google', 'Microsoft', 'Amazon', 'Meta', 'Apple', 'Netflix', 'Airbnb', 'Salesforce'] as $company)
-                <a href="#" class="grid min-h-24 place-items-center rounded-2xl border border-slate-200 bg-white p-4 text-center font-display text-base font-extrabold shadow-sm transition hover:-translate-y-1 hover:border-brand-300 hover:text-brand-600 hover:shadow-lg">
-                    {{ $company }}
+            @forelse ($featuredCompanies as $company)
+                <a href="{{ route('companies.show', $company) }}" class="grid min-h-24 place-items-center rounded-2xl border border-slate-200 bg-white p-4 text-center font-display text-base font-extrabold shadow-sm transition hover:-translate-y-1 hover:border-brand-300 hover:text-brand-600 hover:shadow-lg">
+                    {{ $company->name }}
                 </a>
-            @endforeach
+            @empty
+                <p class="col-span-full text-sm text-slate-500">Companies will appear here when they are available.</p>
+            @endforelse
         </div>
     </div>
 </section>
@@ -700,15 +660,12 @@
                 <i data-lucide="mail-open" class="size-8"></i>
             </span>
             <div>
-                <h2 class="font-display text-2xl font-bold">Get Job Alerts to Your Inbox</h2>
-                <p class="mt-1 text-sm text-white/80">Receive new job openings, career tips, and hiring updates directly by email.</p>
+                <h2 class="font-display text-2xl font-bold">Find Your Next Opportunity</h2>
+                <p class="mt-1 text-sm text-white/80">Explore current job openings and find opportunities that match your goals.</p>
             </div>
         </div>
 
-        <form class="grid w-full max-w-xl gap-3 sm:grid-cols-[1fr_auto]">
-            <input type="email" placeholder="Enter your email address" class="min-h-14 rounded-xl border-0 bg-white px-5 text-sm text-slate-900 outline-none">
-            <button class="min-h-14 rounded-xl bg-navy-950 px-6 text-sm font-bold text-white shadow-xl">Subscribe Now</button>
-        </form>
+        <a href="{{ route('jobs.index') }}" class="inline-flex min-h-14 items-center justify-center rounded-xl bg-navy-950 px-6 text-sm font-bold text-white shadow-xl">Browse Current Jobs</a>
     </div>
 </section>
 @endsection

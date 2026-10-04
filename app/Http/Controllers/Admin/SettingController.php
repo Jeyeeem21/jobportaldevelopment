@@ -14,7 +14,7 @@ class SettingController extends Controller
 {
     public const GROUPS = [
         'general', 'homepage', 'contact', 'email', 'seo',
-        'social', 'recruitment', 'security', 'maintenance',
+        'social', 'recruitment', 'security', 'maintenance', 'legal',
     ];
 
     public function edit(string $group): View
@@ -37,6 +37,7 @@ class SettingController extends Controller
         $request->validate($this->validationRules($group));
 
         foreach ($this->fields($group) as $field) {
+            if (! $field['implemented']) continue;
             $key = $field['key'];
             $type = $field['type'];
 
@@ -77,6 +78,10 @@ class SettingController extends Controller
     private function fields(string $group): array
     {
         $map = [
+            'legal' => [
+                ['terms_of_service', 'Terms of Service', 'textarea', true],
+                ['privacy_policy', 'Privacy Policy', 'textarea', true],
+            ],
             'general' => [
                 ['site_name', 'Site Name', 'text', true],
                 ['site_tagline', 'Site Tagline', 'text', true],
@@ -164,6 +169,7 @@ class SettingController extends Controller
             'label' => $field[1],
             'type' => $field[2],
             'public' => $field[3],
+            'implemented' => ! in_array($field[0], ['require_email_verification', 'notify_admin_new_employer', 'notify_admin_new_job', 'notify_employer_job_approval'], true),
         ])->all();
     }
 
@@ -187,7 +193,10 @@ class SettingController extends Controller
             foreach (['mail_from_address','admin_notification_email'] as $key) $rules[$key] = ['nullable','email','max:255'];
         }
         if ($group === 'social') {
-            foreach (['facebook_url','linkedin_url','instagram_url','youtube_url','x_url'] as $key) $rules[$key] = ['nullable','url','max:500'];
+            foreach (['facebook_url','linkedin_url','instagram_url','youtube_url','x_url'] as $key) $rules[$key] = ['nullable','url:http,https','max:500'];
+        }
+        if ($group === 'contact') {
+            foreach (['contact_email', 'support_email'] as $key) $rules[$key] = ['nullable', 'email', 'max:255'];
         }
         if ($group === 'security') {
             $rules['login_max_attempts'] = ['required','integer','min:1','max:100'];

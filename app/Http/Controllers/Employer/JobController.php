@@ -121,31 +121,32 @@ class JobController extends Controller
     {
         $this->authorizeJob($request, $job);
         abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
+        abort_if(SiteSetting::getValue('require_company_verification', true) && $job->company?->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
         $seminarRequirement = $this->validateSeminarRequirement($request);
 
         DB::transaction(function () use ($request, $job, $seminarRequirement): void {
             $data = $this->jobData($request);
-            $data['slug'] = $this->uniqueSlug(
-                $request->validated('title'),
-                $job->id
-            );
+            $data['slug'] = $job->slug;
 
             if (
                 $data['status'] === 'published' &&
                 ! $job->published_at
             ) {
                 $data['published_at'] = now();
+                $data['expires_at'] = now()->addDays(max(1, (int) SiteSetting::getValue('job_expiration_days', 60)));
             }
 
-            $titleChanged = $job->title !== $request->validated('title');
+            $job->fill($data);
+            $contentChanged = $job->isDirty(array_diff(array_keys($data), ['status']))
+                || $job->seminar_requirement !== $seminarRequirement['seminar_requirement']
+                || (int) $job->seminar_id !== (int) ($seminarRequirement['seminar_id'] ?? null)
+                || $job->skills()->pluck('skills.id')->sort()->values()->all() !== collect($request->validated('skills', []))->map(fn ($id) => (int) $id)->sort()->values()->all();
 
-            if (($titleChanged && SiteSetting::getValue('require_job_approval', true)) || $request->boolean('resubmit_for_approval')) {
+            if (($contentChanged && SiteSetting::getValue('require_job_approval', true)) || $request->boolean('resubmit_for_approval')) {
                 $requiresApproval = SiteSetting::getValue('require_job_approval', true);
-            $data['approval_status'] = $requiresApproval ? 'pending' : 'approved';
-            $data['approved_by'] = null;
-            $data['approved_at'] = $requiresApproval ? null : now();
+                $data['approval_status'] = $requiresApproval ? 'pending' : 'approved';
                 $data['approved_by'] = null;
-                $data['approved_at'] = null;
+                $data['approved_at'] = $requiresApproval ? null : now();
                 $data['rejection_reason'] = null;
             }
 

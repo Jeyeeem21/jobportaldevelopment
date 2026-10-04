@@ -6,6 +6,8 @@ use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobCategory;
 use App\Models\SiteSetting;
+use App\Models\User;
+use App\Models\JobApplication;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -108,7 +110,15 @@ class HomeController extends Controller
             ->limit(100)
             ->get();
 
+        $portalStats = [
+            'applicants' => User::where('role', 'applicant')->where('status', 'active')->count(),
+            'companies' => Company::where('status', 'active')->whereHas('jobs', fn ($query) => $query->published())->count(),
+            'jobs' => Job::published()->count(),
+            'hires' => JobApplication::where('status', 'hired')->count(),
+        ];
+
         return view('home', compact(
+            'portalStats',
             'featuredJobs',
             'categories',
             'featuredCompanies',

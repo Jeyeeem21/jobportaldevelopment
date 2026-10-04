@@ -133,8 +133,7 @@ class JobController extends Controller
     public function show(Job $job): View
     {
         abort_unless(
-            $job->status === 'published'
-            && $job->approval_status === 'approved',
+            Job::query()->published()->whereKey($job->id)->exists(),
             404
         );
 
@@ -168,8 +167,7 @@ class JobController extends Controller
                 'workSetup',
             ])
             ->whereKeyNot($job->id)
-            ->where('status', 'published')
-            ->where('approval_status', 'approved')
+            ->published()
             ->where(function ($query) use ($job) {
                 $query
                     ->where('category_id', $job->category_id)
@@ -244,12 +242,6 @@ class JobController extends Controller
                 'workSetup',
                 'jobSkills.skill',
             ])
-            ->where('status', 'published')
-            ->where('approval_status', 'approved')
-            ->where(function (Builder $query) {
-                $query
-                    ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>=', now());
-            });
+            ->published();
     }
 }

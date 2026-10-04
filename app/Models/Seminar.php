@@ -98,7 +98,7 @@ class Seminar extends Model
             return false;
         }
 
-        if ($this->seminar_date->isPast()) {
+        if ($this->seminarStartAt()->isPast()) {
             return false;
         }
 

@@ -44,8 +44,8 @@
 
         <div class="flex items-center justify-between gap-4 sm:block sm:text-right">
             <small class="block text-xs text-slate-400">{{ $date }}</small>
-            <a href="#" class="mt-0 inline-flex rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:-translate-y-0.5 sm:mt-4">
-                Apply Now
+            <a href="{{ route('jobs.index', ['keyword' => $title]) }}" class="mt-0 inline-flex rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:-translate-y-0.5 sm:mt-4">
+                Find Jobs
             </a>
         </div>
     </div>

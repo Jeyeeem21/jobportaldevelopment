@@ -153,14 +153,13 @@ class JobApplicationController extends Controller
     private function ensureJobCanAcceptApplications(Job $job): void
     {
         abort_unless(
-            $job->status === 'published'
-            && $job->approval_status === 'approved',
+            Job::query()->published()->whereKey($job->id)->exists(),
             404
         );
 
         abort_if(
             $job->application_deadline
-            && $job->application_deadline->isPast(),
+            && $job->application_deadline->endOfDay()->isPast(),
             422,
             'The application deadline for this job has already passed.'
         );

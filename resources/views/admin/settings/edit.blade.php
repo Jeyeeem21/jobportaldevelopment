@@ -6,11 +6,15 @@
     <form action="{{ route('admin.settings.update', $group) }}" method="POST" enctype="multipart/form-data" class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
         @csrf @method('PUT')
         <h2 class="font-display text-2xl font-extrabold">{{ ucfirst($group) }} Configuration</h2>
-        <p class="mt-2 text-sm text-slate-500">These settings are connected to the corresponding website modules.</p>
+        <p class="mt-2 text-sm text-slate-500">Update the settings used by the website. Features awaiting availability are marked below.</p>
         @if($errors->any())<div class="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{{ $errors->first() }}</div>@endif
         <div class="mt-7 grid gap-5">
             @foreach($fields as $field)
                 <div>
+                    @if(! $field['implemented'])
+                        <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><strong>{{ $field['label'] }}</strong><br>This feature is not available yet.</p>
+                        @continue
+                    @endif
                     @if($field['type'] === 'boolean')
                         <label class="flex items-start justify-between gap-5 rounded-2xl border border-slate-200 p-4"><span><strong class="block text-sm">{{ $field['label'] }}</strong><small class="text-slate-500">Enable or disable this feature.</small></span><input type="checkbox" name="{{ $field['key'] }}" value="1" @checked(($settings[$field['key']] ?? '0') == '1') class="size-5 rounded text-brand-600"></label>
                     @elseif($field['type'] === 'textarea')

@@ -7,7 +7,7 @@
 <div class="grid gap-7 xl:grid-cols-[380px_minmax(0,1fr)]">
     <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="font-display text-2xl font-extrabold">Upload Resume</h2>
-        <p class="mt-2 text-sm leading-7 text-slate-500">Upload PDF, DOC, or DOCX files up to 5 MB.</p>
+        <p class="mt-2 text-sm leading-7 text-slate-500">Upload PDF, DOC, or DOCX files up to {{ \App\Models\SiteSetting::getValue('max_resume_size_mb', 5) }} MB.</p>
 
         <form action="{{ route('applicant.resumes.store') }}" method="POST" enctype="multipart/form-data" class="mt-6 space-y-5">
             @csrf
@@ -42,31 +42,14 @@
     <section>
         <div>
             <h2 class="font-display text-2xl font-extrabold">Uploaded Resumes</h2>
-            <p class="mt-1 text-sm text-slate-500">{{ $resumes->count() }} resume{{ $resumes->count() === 1 ? '' : 's' }} available</p>
+            <p class="mt-1 text-sm text-slate-500">{{ $resumes->total() }} resume{{ $resumes->total() === 1 ? '' : 's' }} available</p>
         </div>
 
         @if ($resumes->isNotEmpty())
             <div class="mt-6 grid gap-4">
                 
-<div data-datatable-wrapper class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-    <table data-local-datatable class="min-w-full">
-        <thead>
-            <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
-                <th class="px-4 py-4">Resumes</th>
-                <th class="px-4 py-4 text-right">Details / Action</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-            @foreach($resumes as $resume)
-                <tr>
-                    <td class="px-4 py-5 align-top">
-                        <div class="text-sm font-semibold text-slate-900">
-                            {'{'} $resume->title ?? $resume->name ?? $resume->full_name ?? $resume->reference_no ?? 'Record' {'}'}
-                        </div>
-                    </td>
-                    <td class="px-4 py-5 align-top">
-
-                    <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+@foreach ($resumes as $resume)
+<article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                             <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-rose-50 text-rose-600">
                                 <i data-lucide="file-text" class="size-7"></i>
@@ -113,15 +96,10 @@
                             </div>
                         </div>
                     </article>
-                
-                    </td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-</div>
+@endforeach
 
             </div>
+            <div class="mt-6">{{ $resumes->links() }}</div>
         @else
             <div class="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-14 text-center">
                 <i data-lucide="file-user" class="mx-auto size-12 text-brand-500"></i>

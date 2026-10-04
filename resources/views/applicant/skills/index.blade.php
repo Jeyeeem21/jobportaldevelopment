@@ -61,37 +61,14 @@
                     <option value="">Select skill</option>
 
                     
-<div data-datatable-wrapper class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-    <table data-local-datatable class="min-w-full">
-        <thead>
-            <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
-                <th class="px-4 py-4">Skills</th>
-                <th class="px-4 py-4 text-right">Details / Action</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-            @foreach($skills as $skill)
-                <tr>
-                    <td class="px-4 py-5 align-top">
-                        <div class="text-sm font-semibold text-slate-900">
-                            {'{'} $skill->title ?? $skill->name ?? $skill->full_name ?? $skill->reference_no ?? 'Record' {'}'}
-                        </div>
-                    </td>
-                    <td class="px-4 py-5 align-top">
-
-                        <option
+@foreach($skills as $skill)
+<option
                             value="{{ $skill->id }}"
                             @selected(old('skill_id') == $skill->id)
                         >
                             {{ $skill->name }}
                         </option>
-                    
-                    </td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-</div>
+@endforeach
 
                 </select>
 

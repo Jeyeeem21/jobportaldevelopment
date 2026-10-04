@@ -15,6 +15,7 @@ class SavedJobController extends Controller
     {
         $savedJobs = $request->user()
             ->savedJobs()
+            ->whereHas('job', fn ($query) => $query->published())
             ->select('saved_jobs.*')
             ->join('jobs as saved_job_posts', 'saved_job_posts.id', '=', 'saved_jobs.job_id')
             ->with([
@@ -31,6 +32,7 @@ class SavedJobController extends Controller
 
     public function store(Request $request, Job $job): RedirectResponse
     {
+        abort_unless(Job::query()->published()->whereKey($job->id)->exists(), 404);
         $request->user()->savedJobs()->firstOrCreate([
             'job_id' => $job->id,
         ]);

@@ -26,7 +26,7 @@
             </span>
         </a>
 
-        <button @click="sidebarOpen = false" class="text-slate-400 lg:hidden">
+        <button aria-label="Close navigation" @click="sidebarOpen = false" class="text-slate-400 lg:hidden">
             <i data-lucide="x" class="size-5"></i>
         </button>
     </div>
@@ -39,6 +39,7 @@
                 ['route' => 'applicant.profile.edit', 'icon' => 'user-round', 'label' => 'Profile'],
                 ['route' => 'applicant.resumes.index', 'icon' => 'file-user', 'label' => 'My Resume'],
                 ['route' => 'applicant.skills.index', 'icon' => 'sparkles', 'label' => 'My Skills'],
+                ['route' => 'applicant.jobs.recommended', 'icon' => 'badge-check', 'label' => 'Recommended Jobs'],
                 ['route' => 'applicant.applications.index', 'icon' => 'file-check-2', 'label' => 'My Applications'],
                 ['route' => 'applicant.saved-jobs.index', 'icon' => 'bookmark', 'label' => 'Saved Jobs'],
                 ['route' => 'applicant.seminars.index', 'icon' => 'calendar', 'label' => 'Seminars'],

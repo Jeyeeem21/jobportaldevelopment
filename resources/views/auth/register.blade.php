@@ -1,18 +1,18 @@
 @extends('layouts.auth')
 
 @section('title', 'Create Account')
-@section('meta_description', 'Create an applicant or employer OSY_SkiMat account.')
+@section('meta_description', 'Create an applicant or employer account on '.($siteSettings['name'] ?? 'JobPortal').'.')
 
 @section('content')
 <div
     x-data="{
-        role: '{{ old('role', 'applicant') }}',
+        role: @js(old('role', request('role') === 'employer' && \App\Models\SiteSetting::getValue('allow_employer_registration', true) ? 'employer' : (\App\Models\SiteSetting::getValue('allow_applicant_registration', true) ? 'applicant' : 'employer'))),
         password: '',
         confirmPassword: '',
         showPassword: false,
 
         hasLength() {
-            return this.password.length >= 8;
+            return this.password.length >= {{ max(8, (int) \App\Models\SiteSetting::getValue('password_min_length', 8)) }};
         },
 
         hasUppercase() {
@@ -49,7 +49,7 @@
 >
     <div>
         <span class="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-600">
-            Join OSY_SkiMat
+            Join {{ $siteSettings['name'] ?? 'JobPortal' }}
         </span>
 
         <h1 class="mt-3 font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
@@ -90,6 +90,7 @@
             <div class="grid gap-3 sm:grid-cols-2">
                 <label
                     class="cursor-pointer rounded-2xl border p-4 transition"
+                    x-show="@js(\App\Models\SiteSetting::getValue('allow_applicant_registration', true))"
                     :class="role === 'applicant'
                         ? 'border-brand-500 bg-brand-50 ring-4 ring-brand-100'
                         : 'border-slate-200 bg-white hover:border-brand-200'"
@@ -123,6 +124,7 @@
                     :class="role === 'employer'
                         ? 'border-brand-500 bg-brand-50 ring-4 ring-brand-100'
                         : 'border-slate-200 bg-white hover:border-brand-200'"
+                    x-show="@js(\App\Models\SiteSetting::getValue('allow_employer_registration', true))"
                 >
                     <input
                         x-model="role"
@@ -367,7 +369,7 @@
                     <i x-show="hasLength()" data-lucide="circle-check" class="size-4"></i>
                     <i x-show="!hasLength()" data-lucide="circle" class="size-4"></i>
                 </span>
-                At least 8 characters
+                At least {{ max(8, (int) \App\Models\SiteSetting::getValue('password_min_length', 8)) }} characters
             </span>
 
             <span
@@ -429,9 +431,9 @@
 
             <span>
                 I agree to the
-                <a href="#" class="font-bold text-brand-600">Terms of Service</a>
+                <a href="{{ route('terms') }}" target="_blank" rel="noopener" class="font-bold text-brand-600">Terms of Service</a>
                 and
-                <a href="#" class="font-bold text-brand-600">Privacy Policy</a>.
+                <a href="{{ route('privacy') }}" target="_blank" rel="noopener" class="font-bold text-brand-600">Privacy Policy</a>.
             </span>
         </label>
 

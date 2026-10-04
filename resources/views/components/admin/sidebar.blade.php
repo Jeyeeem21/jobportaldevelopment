@@ -26,7 +26,7 @@
             </span>
         </a>
 
-        <button @click="sidebarOpen = false" class="text-slate-400 lg:hidden">
+        <button aria-label="Close navigation" @click="sidebarOpen = false" class="text-slate-400 lg:hidden">
             <i data-lucide="x" class="size-5"></i>
         </button>
     </div>
@@ -39,6 +39,7 @@
                 ['admin.companies.index', 'admin.companies.*', 'building-2', 'Companies'],
                 ['admin.applications.index', 'admin.applications.*', 'file-check-2', 'Applications'],
                 ['admin.seminars.index', 'admin.seminars.*', 'calendar', 'Seminars'],
+                ['admin.talents.index', 'admin.talents.*', 'users-round', 'Talent Search'],
             ];
 
             $lookupItems = [
@@ -47,6 +48,7 @@
                 ['work-setups', 'laptop', 'Work Setups'],
                 ['experience-levels', 'badge-check', 'Experience Levels'],
                 ['education-levels', 'graduation-cap', 'Education Levels'],
+                ['educations', 'book-open', 'Educations'],
             ];
 
             $settingItems = [
@@ -59,6 +61,7 @@
                 ['recruitment', 'workflow', 'Recruitment'],
                 ['security', 'shield', 'Security'],
                 ['maintenance', 'construction', 'Maintenance'],
+                ['legal', 'file-text', 'Terms & Privacy'],
             ];
         @endphp
 
