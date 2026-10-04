@@ -28,7 +28,7 @@
                 value="{{ request('keyword') }}"
                 placeholder="Search seminars or speakers"
                 class="min-h-13 rounded-xl bg-white px-4 text-sm text-slate-900"
-            >
+             data-live-search>
 
             <select
                 name="schedule"

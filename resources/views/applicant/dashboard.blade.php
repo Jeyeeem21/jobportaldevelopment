@@ -22,12 +22,7 @@
             </p>
 
             <div class="mt-6 flex flex-wrap gap-3">
-                <a href="{{ route('jobs.index') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-fuchsia-500 px-5 text-sm font-extrabold">
-                    Browse Jobs
-                    <i data-lucide="arrow-right" class="size-4"></i>
-                </a>
-
-                <a href="{{ route('applicant.profile.edit') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 text-sm font-extrabold backdrop-blur">
+<a href="{{ route('applicant.profile.edit') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 text-sm font-extrabold backdrop-blur">
                     Complete Profile
                     <i data-lucide="user-round-check" class="size-4"></i>
                 </a>
@@ -156,6 +151,21 @@
                     <span class="text-slate-500">Professional summary</span>
                     <i data-lucide="{{ filled($profile?->professional_summary) ? 'circle-check' : 'circle' }}" class="size-5 {{ filled($profile?->professional_summary) ? 'text-emerald-500' : 'text-slate-300' }}"></i>
                 </div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500">Address & location</span>
+                    <i data-lucide="{{ filled($profile?->address) && filled($profile?->city_id) ? 'circle-check' : 'circle' }}" class="size-5 {{ filled($profile?->address) && filled($profile?->city_id) ? 'text-emerald-500' : 'text-slate-300' }}"></i>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500">Work preferences</span>
+                    <i data-lucide="{{ filled($profile?->preferred_work_setup) && filled($profile?->preferred_job_type) ? 'circle-check' : 'circle' }}" class="size-5 {{ filled($profile?->preferred_work_setup) && filled($profile?->preferred_job_type) ? 'text-emerald-500' : 'text-slate-300' }}"></i>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500">Skills added</span>
+                    <i data-lucide="{{ $skillsCount > 0 ? 'circle-check' : 'circle' }}" class="size-5 {{ $skillsCount > 0 ? 'text-emerald-500' : 'text-slate-300' }}"></i>
+                </div>
             </div>
         </article>
 
@@ -177,11 +187,7 @@
             <h2 class="font-display text-2xl font-extrabold">Recommended Jobs</h2>
             <p class="mt-1 text-sm text-slate-500">Opportunities based on your profile preferences.</p>
         </div>
-
-        <a href="{{ route('jobs.index') }}" class="text-sm font-extrabold text-brand-600">
-            Browse More Jobs
-        </a>
-    </div>
+</div>
 
     @if ($recommendedJobs->isNotEmpty())
         <div class="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">

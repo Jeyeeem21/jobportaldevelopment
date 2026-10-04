@@ -35,13 +35,13 @@
         @php
             $items = [
                 ['route' => 'applicant.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-                ['route' => 'jobs.index', 'icon' => 'search', 'label' => 'Find Jobs'],
+                ['route' => 'applicant.jobs.index', 'icon' => 'search', 'label' => 'Find Job'],
+                ['route' => 'applicant.profile.edit', 'icon' => 'user-round', 'label' => 'Profile'],
+                ['route' => 'applicant.resumes.index', 'icon' => 'file-user', 'label' => 'My Resume'],
+                ['route' => 'applicant.skills.index', 'icon' => 'sparkles', 'label' => 'My Skills'],
                 ['route' => 'applicant.applications.index', 'icon' => 'file-check-2', 'label' => 'My Applications'],
                 ['route' => 'applicant.saved-jobs.index', 'icon' => 'bookmark', 'label' => 'Saved Jobs'],
                 ['route' => 'applicant.seminars.index', 'icon' => 'calendar', 'label' => 'Seminars'],
-                ['route' => 'applicant.resumes.index', 'icon' => 'file-user', 'label' => 'My Resumes'],
-                ['route' => 'applicant.skills.index', 'icon' => 'sparkles', 'label' => 'My Skills'],
-                ['route' => 'applicant.profile.edit', 'icon' => 'user-round', 'label' => 'Profile'],
                 ['route' => 'applicant.settings.edit', 'icon' => 'settings', 'label' => 'Account Settings'],
             ];
         @endphp
@@ -91,15 +91,7 @@
     </nav>
 
     <div class="shrink-0 border-t border-white/10 p-4">
-        <a
-            href="{{ route('home') }}"
-            class="mb-2 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
-        >
-            <i data-lucide="globe-2" class="size-5"></i>
-            Public Website
-        </a>
-
-        <form action="{{ route('logout') }}" method="POST">
+<form action="{{ route('logout') }}" method="POST">
             @csrf
             <button class="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-rose-300 hover:bg-rose-500/10 hover:text-rose-200">
                 <i data-lucide="log-out" class="size-5"></i>

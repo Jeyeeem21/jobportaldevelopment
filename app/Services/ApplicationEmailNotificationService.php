@@ -9,6 +9,8 @@ use App\Mail\ApplicantJobOfferMail;
 use App\Mail\EmployerNewApplicationMail;
 use App\Models\JobApplication;
 use App\Models\SiteSetting;
+use App\Models\User;
+use App\Notifications\PortalNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 
@@ -19,7 +21,33 @@ class ApplicationEmailNotificationService
         $application->loadMissing([
             'applicant',
             'job.company.employerProfiles.user',
+            'job.postedBy',
         ]);
+
+        $application->applicant?->notify(new PortalNotification(
+            'Application submitted',
+            "Your application for {$application->job?->title} was submitted successfully.",
+            route('applicant.applications.show', $application),
+            'file-check-2'
+        ));
+
+        foreach ($application->job?->company?->employerProfiles ?? [] as $profile) {
+            $profile->user?->notify(new PortalNotification(
+                'New job application',
+                "{$application->applicant?->full_name} applied for {$application->job?->title}.",
+                route('employer.applicants.show', $application),
+                'user-plus'
+            ));
+        }
+
+        User::query()->where('role', 'admin')->where('status', 'active')->each(function (User $admin) use ($application) {
+            $admin->notify(new PortalNotification(
+                'New application',
+                "{$application->applicant?->full_name} applied for {$application->job?->title}.",
+                $application->job?->postedBy?->isAdmin() ? route('admin.applications.show', $application) : route('admin.dashboard'),
+                'bell-ring'
+            ));
+        });
 
         if ($this->enabled('notify_applicant_application_submitted', true)) {
             if ($application->applicant?->email) {
@@ -60,6 +88,13 @@ class ApplicationEmailNotificationService
         ?string $remarks = null
     ): void {
         $application->loadMissing(['applicant', 'job.company']);
+
+        $application->applicant?->notify(new PortalNotification(
+            'Application status updated',
+            "Your application for {$application->job?->title} is now ".ucwords(str_replace('_', ' ', $application->status)).".",
+            route('applicant.applications.show', $application),
+            'badge-check'
+        ));
 
         if (
             $this->enabled('notify_applicant_status_change', true) &&

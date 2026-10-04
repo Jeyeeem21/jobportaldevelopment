@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Applicant\JobController as ApplicantJobController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -57,6 +59,13 @@ use App\Http\Controllers\Employer\TalentSearchController as EmployerTalentSearch
 use App\Http\Controllers\Admin\TalentSearchController as AdminTalentSearchController;
 use App\Http\Controllers\TalentResumeController;
 use App\Http\Controllers\ResumeDownloadController;
+
+Route::middleware('auth')->group(function () {
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])
+        ->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])
+        ->name('notifications.read-all');
+});
 
 Route::middleware('guest')->group(function () {
 
@@ -320,6 +329,9 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/dashboard', [ApplicantDashboardController::class, 'index'])
                 ->name('dashboard');
+
+            Route::get('/jobs', [ApplicantJobController::class, 'index'])
+                ->name('jobs.index');
 
             Route::get('/profile', [ProfileController::class, 'edit'])
                 ->name('profile.edit');

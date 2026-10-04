@@ -68,6 +68,7 @@ class DashboardController extends Controller
             'recommendedJobs' => $recommendedJobs,
             'savedJobsCount' => $user->savedJobs()->count(),
             'resumeCount' => $user->resumes()->count(),
+            'skillsCount' => $user->applicantSkills()->count(),
         ]);
     }
 }

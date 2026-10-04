@@ -21,25 +21,25 @@ class ReportController extends Controller
 
     public function companies(Request $r): View {
         [$from,$to]=$this->dates($r);
-        $rows=$this->companiesQuery($from,$to)->paginate(25)->withQueryString();
+        $rows=$this->companiesQuery($from,$to)->get();
         return view('admin.reports.companies',compact('rows','from','to'));
     }
 
     public function youth(Request $r): View {
         [$from,$to]=$this->dates($r);
-        $rows=$this->youthQuery($from,$to)->paginate(25)->withQueryString();
+        $rows=$this->youthQuery($from,$to)->get();
         return view('admin.reports.youth',compact('rows','from','to'));
     }
 
     public function jobs(Request $r): View {
         [$from,$to]=$this->dates($r);
-        $rows=$this->jobsQuery($from,$to)->paginate(25)->withQueryString();
+        $rows=$this->jobsQuery($from,$to)->get();
         return view('admin.reports.jobs',compact('rows','from','to'));
     }
 
     public function seminars(Request $r): View {
         [$from,$to]=$this->dates($r);
-        $rows=$this->seminarsQuery($from,$to)->paginate(25)->withQueryString();
+        $rows=$this->seminarsQuery($from,$to)->get();
         return view('admin.reports.seminars',compact('rows','from','to'));
     }
 

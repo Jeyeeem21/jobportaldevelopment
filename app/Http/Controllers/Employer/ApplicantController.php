@@ -57,8 +57,7 @@ class ApplicantController extends Controller
             )
             ->orderBy('applicant_users.last_name')
             ->orderBy('applicant_users.first_name')
-            ->paginate(12)
-            ->withQueryString();
+            ->get();
 
         return view('employer.applicants.index', [
             'company' => $company,

@@ -86,10 +86,34 @@ class HomeController extends Controller
             ->limit($featuredCompaniesLimit)
             ->get();
 
+
+        // Unified landing-page search data. Search/filtering happens locally in the
+        // browser so results appear immediately without leaving the landing page.
+        $searchJobs = Job::query()
+            ->published()
+            ->with(['company', 'category', 'jobType', 'workSetup'])
+            ->withCount('applications')
+            ->latest('published_at')
+            ->limit(100)
+            ->get();
+
+        $searchCompanies = Company::query()
+            ->where('status', 'active')
+            ->with(['industry', 'city'])
+            ->withCount([
+                'jobs as active_jobs_count' => fn ($query) => $query->published(),
+            ])
+            ->orderByDesc('verification_status')
+            ->orderBy('name')
+            ->limit(100)
+            ->get();
+
         return view('home', compact(
             'featuredJobs',
             'categories',
-            'featuredCompanies'
+            'featuredCompanies',
+            'searchJobs',
+            'searchCompanies'
         ));
     }
 }

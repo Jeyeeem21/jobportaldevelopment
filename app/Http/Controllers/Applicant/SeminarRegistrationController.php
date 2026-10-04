@@ -24,7 +24,7 @@ class SeminarRegistrationController extends Controller
             ->with('seminar')
             ->where('applicant_id', $request->user()->id)
             ->orderBy('registration_seminars.title')
-            ->paginate(12);
+            ->get();
 
         return view(
             'applicant.seminars.index',

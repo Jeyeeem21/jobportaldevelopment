@@ -1,6 +1,12 @@
 @props(['job'])
 
-<article class="group flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl">
+<article class="group relative flex h-full flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl">
+    @if ($job->is_featured)
+        <span class="absolute -top-3 left-6 z-10 rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-lg">
+            Featured Job
+        </span>
+    @endif
+
     <div class="flex items-start justify-between gap-4">
         <div class="flex items-center gap-4">
             <div class="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
@@ -28,13 +34,21 @@
             </div>
         </div>
 
-        <button
-            type="button"
-            class="grid size-10 shrink-0 place-items-center rounded-xl text-slate-400 transition hover:bg-brand-50 hover:text-brand-600"
-            aria-label="Save job"
-        >
-            <i data-lucide="bookmark" class="size-5"></i>
-        </button>
+        @auth
+            @if (auth()->user()->isApplicant())
+                <form action="{{ route('applicant.saved-jobs.store', $job) }}" method="POST">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="grid size-10 shrink-0 place-items-center rounded-xl text-slate-400 transition hover:bg-brand-50 hover:text-brand-600"
+                        aria-label="Save job"
+                        title="Save job"
+                    >
+                        <i data-lucide="bookmark" class="size-5"></i>
+                    </button>
+                </form>
+            @endif
+        @endauth
     </div>
 
     <div class="mt-6 flex-1">

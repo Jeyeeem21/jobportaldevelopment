@@ -4,21 +4,14 @@ namespace App\Services;
 
 use App\Models\Skill;
 use App\Models\User;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Collection;
 
 class TalentSearchService
 {
-    public function search(Request $request): LengthAwarePaginator
+    public function search(): Collection
     {
-        $skillIds = collect($request->input('skills', []))
-            ->filter(fn ($id) => is_numeric($id))
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values();
-
-        $query = User::query()
+        return User::query()
             ->where('role', 'applicant')
             ->where('status', 'active')
             ->whereHas('applicantProfile', fn (Builder $q) => $q->where('is_searchable', true))
@@ -27,35 +20,10 @@ class TalentSearchService
                 'applicantProfile.country',
                 'applicantSkills.skill',
                 'resumes' => fn ($q) => $q->where('is_public', true)->latest(),
-            ]);
-
-        if ($search = trim((string) $request->input('q'))) {
-            $query->where(function (Builder $q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('middle_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhereHas('applicantProfile', function (Builder $profile) use ($search) {
-                        $profile->where('headline', 'like', "%{$search}%")
-                            ->orWhere('professional_summary', 'like', "%{$search}%");
-                    });
-            });
-        }
-
-        // Skills can only be used for discovery when the applicant made skills public.
-        if ($skillIds->isNotEmpty()) {
-            $query->whereHas('applicantProfile', fn (Builder $q) => $q->where('skills_public', true));
-
-            foreach ($skillIds as $skillId) {
-                $query->whereHas('applicantSkills', fn (Builder $q) => $q->where('skill_id', $skillId));
-            }
-        }
-
-        return $query
+            ])
             ->orderBy('last_name')
             ->orderBy('first_name')
-            ->paginate(15)
-            ->withQueryString();
+            ->get();
     }
 
     public function skills()

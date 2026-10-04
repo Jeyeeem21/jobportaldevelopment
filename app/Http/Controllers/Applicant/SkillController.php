@@ -18,8 +18,13 @@ class SkillController extends Controller
             'skills' => Skill::where('is_active',true)->orderBy('name')->get(),
             'applicantSkills' => ApplicantSkill::with('skill')
                 ->where('user_id',$request->user()->id)
+                ->when($request->filled('q'), function ($query) use ($request) {
+                    $search = trim((string) $request->q);
+                    $query->whereHas('skill', fn ($skill) => $skill->where('name', 'like', "%{$search}%"));
+                })
                 ->orderByDesc('years_experience')
-                ->get(),
+                ->paginate(10)
+                ->withQueryString(),
         ]);
     }
 

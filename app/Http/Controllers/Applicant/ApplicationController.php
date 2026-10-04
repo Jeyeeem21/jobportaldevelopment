@@ -25,8 +25,7 @@ class ApplicationController extends Controller
             ->select('job_applications.*')
             ->join('jobs as application_jobs', 'application_jobs.id', '=', 'job_applications.job_id')
             ->orderBy('application_jobs.title')
-            ->paginate(10)
-            ->withQueryString();
+            ->get();
 
         return view('applicant.applications.index', compact('applications'));
     }

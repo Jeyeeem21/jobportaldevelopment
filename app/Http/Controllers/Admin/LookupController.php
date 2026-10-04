@@ -106,8 +106,7 @@ class LookupController extends Controller
 
         $items = $query
             ->orderBy('name')
-            ->paginate(20)
-            ->withQueryString();
+            ->get();
 
         return view('admin.lookups.index', [
             'type' => $type,

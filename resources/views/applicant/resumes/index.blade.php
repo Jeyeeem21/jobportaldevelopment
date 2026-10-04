@@ -47,7 +47,25 @@
 
         @if ($resumes->isNotEmpty())
             <div class="mt-6 grid gap-4">
-                @foreach ($resumes as $resume)
+                
+<div data-datatable-wrapper class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table data-local-datatable class="min-w-full">
+        <thead>
+            <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
+                <th class="px-4 py-4">Resumes</th>
+                <th class="px-4 py-4 text-right">Details / Action</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            @foreach($resumes as $resume)
+                <tr>
+                    <td class="px-4 py-5 align-top">
+                        <div class="text-sm font-semibold text-slate-900">
+                            {'{'} $resume->title ?? $resume->name ?? $resume->full_name ?? $resume->reference_no ?? 'Record' {'}'}
+                        </div>
+                    </td>
+                    <td class="px-4 py-5 align-top">
+
                     <article class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                             <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-rose-50 text-rose-600">
@@ -95,7 +113,14 @@
                             </div>
                         </div>
                     </article>
-                @endforeach
+                
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+
             </div>
         @else
             <div class="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white p-14 text-center">

@@ -25,18 +25,10 @@
 </div>
 
 <section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-    <form method="GET" class="grid gap-3 md:grid-cols-[1fr_200px_auto]">
-        <input
-            name="keyword"
-            value="{{ request('keyword') }}"
-            placeholder="Search title, speaker, or platform"
-            class="min-h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm"
-        >
-
-        <select
-            name="status"
-            class="min-h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm"
-        >
+    <form method="GET" class="mb-7 flex justify-end gap-3">
+        <select name="status"
+            onchange="this.form.submit()"
+            class="min-h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm">
             <option value="">All statuses</option>
             @foreach (['draft', 'published', 'completed', 'cancelled'] as $status)
                 <option value="{{ $status }}" @selected(request('status') === $status)>
@@ -44,97 +36,125 @@
                 </option>
             @endforeach
         </select>
-
-        <button class="rounded-xl bg-navy-950 px-5 text-sm font-bold text-white">
-            Filter
-        </button>
     </form>
-</section>
 
-<div class="mt-6 grid gap-5">
-    @forelse ($seminars as $seminar)
-        <article class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <div class="flex flex-col lg:flex-row">
-                <div class="h-52 bg-gradient-to-br from-navy-950 to-brand-700 lg:h-auto lg:w-72">
-                    @if ($seminar->cover_image)
-                        <img
-                            src="{{ asset('storage/'.$seminar->cover_image) }}"
-                            class="h-full w-full object-cover"
-                        >
-                    @endif
-                </div>
+    <div class="overflow-x-auto">
+        <div data-datatable-wrapper class="overflow-x-auto">
+            <table data-local-datatable class="min-w-full">
+                <thead>
+                    <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
+                        <th class="px-4 py-4">Seminar</th>
+                        <th class="px-4 py-4">Speaker</th>
+                        <th class="px-4 py-4">Schedule</th>
+                        <th class="px-4 py-4">Platform</th>
+                        <th class="px-4 py-4">Registrations</th>
+                        <th class="px-4 py-4">Created By</th>
+                        <th class="px-4 py-4">Status</th>
+                        <th class="px-4 py-4 text-right">Action</th>
+                    </tr>
+                </thead>
 
-                <div class="flex-1 p-6">
-                    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                        <div>
-                            <div class="flex flex-wrap gap-2">
+                <tbody class="divide-y divide-slate-100">
+                    @foreach ($seminars as $seminar)
+                        <tr>
+                            <td class="px-4 py-5">
+                                <div class="flex items-center gap-3">
+                                    @if ($seminar->cover_image)
+                                        <img src="{{ asset('storage/' . $seminar->cover_image) }}"
+                                            alt="{{ $seminar->title }}"
+                                            class="size-12 rounded-xl object-cover">
+                                    @else
+                                        <div class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                                            <i data-lucide="presentation" class="size-5"></i>
+                                        </div>
+                                    @endif
+
+                                    <div>
+                                        <strong class="block text-sm text-slate-900">
+                                            {{ $seminar->title }}
+                                        </strong>
+
+                                        @if ($seminar->is_featured)
+                                            <span class="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                                                Featured
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="px-4 py-5">
+                                <strong class="block text-sm font-semibold text-slate-700">
+                                    {{ $seminar->speaker_name }}
+                                </strong>
+                                @if ($seminar->speaker_company)
+                                    <small class="text-xs text-slate-500">
+                                        {{ $seminar->speaker_company }}
+                                    </small>
+                                @endif
+                            </td>
+
+                            <td class="px-4 py-5 text-sm text-slate-600">
+                                <span class="block font-semibold">
+                                    {{ $seminar->seminar_date->format('M d, Y') }}
+                                </span>
+                                <small class="text-xs text-slate-500">
+                                    {{ $seminar->start_time }} – {{ $seminar->end_time }}
+                                </small>
+                            </td>
+
+                            <td class="px-4 py-5 text-sm text-slate-600">
+                                {{ $seminar->platform }}
+                            </td>
+
+                            <td class="px-4 py-5 text-sm text-slate-600">
+                                {{ $seminar->registrations_count }}
+                            </td>
+
+                            <td class="px-4 py-5 text-sm text-slate-600">
+                                {{ $seminar->creator?->isEmployer() ? 'Employer' : 'Admin' }}
+                            </td>
+
+                            <td class="px-4 py-5">
                                 <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold capitalize text-brand-700">
                                     {{ $seminar->status }}
                                 </span>
+                            </td>
 
-                                @if ($seminar->is_featured)
-                                    <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
-                                        Featured
-                                    </span>
-                                @endif
-                            </div>
+                            <td class="px-4 py-5">
+                                <div class="flex justify-end gap-2">
+                                    <a href="{{ route('admin.seminars.attendance', $seminar) }}"
+                                        title="Registered Applicants"
+                                        class="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+                                        <i data-lucide="clipboard-check" class="size-4"></i>
+                                    </a>
 
-                            <h3 class="mt-4 font-display text-2xl font-extrabold">
-                                {{ $seminar->title }}
-                            </h3>
+                                    <a href="{{ route('admin.seminars.show', $seminar) }}"
+                                        class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600">
+                                        Manage
+                                    </a>
 
-                            <p class="mt-2 text-sm text-slate-500">
-                                {{ $seminar->speaker_name }}
-                                @if ($seminar->speaker_company)
-                                    · {{ $seminar->speaker_company }}
-                                @endif
-                            </p>
-
-                            <div class="mt-5 flex flex-wrap gap-4 text-sm text-slate-500">
-                                <span>{{ $seminar->seminar_date->format('M d, Y') }}</span>
-                                <span>{{ $seminar->start_time }} – {{ $seminar->end_time }}</span>
-                                <span>{{ $seminar->platform }}</span>
-                                <span>{{ $seminar->registrations_count }} registrations</span>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap gap-2">
-                            <a
-                                href="{{ route('admin.seminars.attendance', $seminar) }}"
-                                class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700"
-                            >
-                                <i data-lucide="clipboard-check" class="size-4"></i>
-                                Registered Applicants
-                            </a>
-
-                            <a
-                                href="{{ route('admin.seminars.show', $seminar) }}"
-                                class="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600"
-                            >
-                                Manage
-                            </a>
-
-                            <a
-                                href="{{ route('admin.seminars.edit', $seminar) }}"
-                                class="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-600"
-                            >
-                                <i data-lucide="pencil" class="size-4"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </article>
-    @empty
-        <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-16 text-center">
-            <i data-lucide="presentation" class="mx-auto size-12 text-brand-500"></i>
-            <h3 class="mt-5 font-display text-2xl font-extrabold">No seminars yet</h3>
-            <p class="mt-2 text-sm text-slate-500">Create your first online seminar.</p>
+                                    @if (! $seminar->creator?->isEmployer())
+                                        <a href="{{ route('admin.seminars.edit', $seminar) }}"
+                                            title="Edit Seminar"
+                                            class="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                                            <i data-lucide="pencil" class="size-4"></i>
+                                        </a>
+                                    @else
+                                        <span title="Employer-created seminar (read only)"
+                                            class="grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-400">
+                                            <i data-lucide="lock" class="size-4"></i>
+                                        </span>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-    @endforelse
-</div>
+    </div>
 
-<div class="mt-8">
-    {{ $seminars->links() }}
-</div>
+    <div class="mt-7"></div>
+</section>
 @endsection

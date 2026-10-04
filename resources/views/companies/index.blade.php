@@ -15,7 +15,7 @@
         <form
             method="GET"
             action="{{ route('companies.index') }}"
-            class="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/40 md:grid-cols-[1fr_280px_auto]"
+            class="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/40 md:grid-cols-[1fr_280px]"
         >
             <label class="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
                 <i data-lucide="search" class="size-5 shrink-0 text-slate-400"></i>
@@ -24,11 +24,12 @@
                     value="{{ request('keyword') }}"
                     placeholder="Search company name"
                     class="w-full border-0 bg-transparent text-sm outline-none"
-                >
+                 data-live-search>
             </label>
 
             <select
                 name="industry"
+                onchange="this.form.submit()"
                 class="min-h-14 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
             >
                 <option value="">All industries</option>
@@ -38,10 +39,6 @@
                     </option>
                 @endforeach
             </select>
-
-            <button class="min-h-14 rounded-2xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-7 text-sm font-extrabold text-white">
-                Search
-            </button>
         </form>
 
         <div class="mt-10">

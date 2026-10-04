@@ -37,7 +37,7 @@
 
     @if ($jobs->isNotEmpty())
         <div class="overflow-x-auto">
-            <table class="min-w-full">
+            <div data-datatable-wrapper class="overflow-x-auto"><table data-local-datatable class="min-w-full">
                 <thead>
                     <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400">
                         <th class="px-4 py-4">Job</th>
@@ -65,10 +65,10 @@
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
         </div>
 
-        <div class="mt-7">{{ $jobs->links() }}</div>
+        <div class="mt-7"></div>
     @else
         <div class="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-14 text-center">
             <i data-lucide="briefcase-business" class="mx-auto size-12 text-brand-500"></i>

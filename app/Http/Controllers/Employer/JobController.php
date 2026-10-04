@@ -35,8 +35,7 @@ class JobController extends Controller
                 $query->where('approval_status', $request->approval_status);
             })
             ->orderBy('title')
-            ->paginate(10)
-            ->withQueryString();
+            ->get();
 
         return view('employer.jobs.index', compact('company', 'jobs'));
     }

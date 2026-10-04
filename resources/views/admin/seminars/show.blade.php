@@ -4,6 +4,7 @@
 @section('page_title', 'Seminar Management')
 
 @section('content')
+<div x-data="{ publicPreviewOpen: false }">
 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <a
         href="{{ route('admin.seminars.index') }}"
@@ -22,20 +23,22 @@
             Attendance List
         </a>
 
-        <a
-            href="{{ route('seminars.show', $seminar) }}"
-            target="_blank"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600"
-        >
+        <button type="button" @click="publicPreviewOpen = true"
+            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600">
+            <i data-lucide="eye" class="size-4"></i>
             Public Page
-        </a>
+        </button>
 
-        <a
-            href="{{ route('admin.seminars.edit', $seminar) }}"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-4 text-sm font-bold text-white"
-        >
-            Edit Seminar
-        </a>
+        @if (! $seminar->creator?->isEmployer())
+            <a href="{{ route('admin.seminars.edit', $seminar) }}"
+                class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-4 text-sm font-bold text-white">
+                Edit Seminar
+            </a>
+        @else
+            <span class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-bold text-slate-500">
+                <i data-lucide="lock" class="size-4"></i> Employer-created · Read only
+            </span>
+        @endif
         <a
             href="{{ route('admin.seminars.certificates.edit', $seminar) }}"
             class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700"
@@ -157,3 +160,23 @@
     </div>
 </section>
 @endsection
+
+<div x-cloak x-show="publicPreviewOpen" x-transition.opacity
+    class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-4"
+    @keydown.escape.window="publicPreviewOpen=false">
+    <div @click.outside="publicPreviewOpen=false"
+        class="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div>
+                <strong class="block">Public Page Preview</strong>
+                <small class="text-slate-500">{{ $seminar->title }}</small>
+            </div>
+            <button type="button" @click="publicPreviewOpen=false"
+                class="grid size-10 place-items-center rounded-xl bg-slate-100">
+                <i data-lucide="x" class="size-5"></i>
+            </button>
+        </div>
+        <iframe src="{{ route('seminars.show', $seminar) }}" class="min-h-0 flex-1 w-full bg-white"></iframe>
+    </div>
+</div>
+</div>

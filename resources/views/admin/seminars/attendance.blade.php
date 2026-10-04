@@ -6,8 +6,8 @@
 @section('content')
 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
-        <a href="{{ route('admin.seminars.show', $seminar) }}" class="inline-flex items-center gap-2 text-sm font-bold text-slate-500">
-            <i data-lucide="arrow-left" class="size-4"></i> Back to seminar
+        <a href="{{ route('admin.seminars.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-slate-500">
+            <i data-lucide="arrow-left" class="size-4"></i> Back to seminars
         </a>
         <h2 class="mt-3 font-display text-3xl font-extrabold">{{ $seminar->title }}</h2>
         <p class="mt-2 text-sm text-slate-500">
@@ -39,8 +39,8 @@
         </div>
     </div>
 
-    <div class="overflow-x-auto">
-        <table class="min-w-full text-sm">
+    <div data-datatable-wrapper class="overflow-x-auto">
+        <table data-local-datatable class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
                 <tr>
                     <th class="px-4 py-4">#</th>

@@ -18,8 +18,16 @@ class ResumeController extends Controller
         return view('applicant.resumes.index', [
             'resumes' => $request->user()
                 ->resumes()
+                ->when($request->filled('q'), function ($query) use ($request) {
+                    $search = trim((string) $request->q);
+                    $query->where(function ($subQuery) use ($search) {
+                        $subQuery->where('title', 'like', "%{$search}%")
+                            ->orWhere('file_name', 'like', "%{$search}%");
+                    });
+                })
                 ->latest()
-                ->get(),
+                ->paginate(10)
+                ->withQueryString(),
         ]);
     }
 

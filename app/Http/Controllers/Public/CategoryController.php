@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\JobCategory;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CategoryController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $categories = JobCategory::query()
             ->withCount([
@@ -25,6 +26,13 @@ class CategoryController extends Controller
             ])
             ->whereNull('parent_id')
             ->where('is_active', true)
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $search = trim((string) $request->q);
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
             ->with([
                 'children' => function ($query) {
                     $query
@@ -35,7 +43,8 @@ class CategoryController extends Controller
             ])
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         return view('categories.index', compact('categories'));
     }

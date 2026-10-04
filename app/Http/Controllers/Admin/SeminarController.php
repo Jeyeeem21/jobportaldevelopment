@@ -23,6 +23,7 @@ class SeminarController extends Controller
     public function index(Request $request): View
     {
         $seminars = Seminar::query()
+            ->with('creator')
             ->withCount([
                 'activeRegistrations as registrations_count',
             ])
@@ -40,8 +41,7 @@ class SeminarController extends Controller
                 $query->where('status', $request->status);
             })
             ->orderBy('title')
-            ->paginate(15)
-            ->withQueryString();
+            ->get();
 
         return view('admin.seminars.index', compact('seminars'));
     }
@@ -99,6 +99,8 @@ class SeminarController extends Controller
 
     public function edit(Seminar $seminar): View
     {
+        $this->ensureAdminCanEdit($seminar);
+
         return view('admin.seminars.edit', compact('seminar'));
     }
 
@@ -106,6 +108,8 @@ class SeminarController extends Controller
         SaveSeminarRequest $request,
         Seminar $seminar
     ): RedirectResponse {
+        $this->ensureAdminCanEdit($seminar);
+
         $data = $this->prepareData($request, $seminar);
 
         if ($seminar->title !== $data['title']) {
@@ -130,6 +134,8 @@ class SeminarController extends Controller
 
     public function destroy(Seminar $seminar): RedirectResponse
     {
+        $this->ensureAdminCanEdit($seminar);
+
         if ($seminar->cover_image) {
             Storage::disk('public')->delete($seminar->cover_image);
         }
@@ -260,6 +266,17 @@ class SeminarController extends Controller
                 strtolower((string) ($registration->applicant?->first_name ?? ''))
             ))
             ->values();
+    }
+
+    private function ensureAdminCanEdit(Seminar $seminar): void
+    {
+        $seminar->loadMissing('creator');
+
+        abort_if(
+            $seminar->creator?->isEmployer(),
+            403,
+            'Employer-created seminars are read-only for administrators.'
+        );
     }
 
     private function prepareData(

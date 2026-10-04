@@ -36,7 +36,6 @@
             $managementItems = [
                 ['admin.dashboard', 'admin.dashboard', 'layout-dashboard', 'Dashboard'],
                 ['admin.users.index', 'admin.users.*', 'users-round', 'Users'],
-                ['admin.talents.index', 'admin.talents.*', 'search', 'Talent Search'],
                 ['admin.companies.index', 'admin.companies.*', 'building-2', 'Companies'],
                 ['admin.applications.index', 'admin.applications.*', 'file-check-2', 'Applications'],
                 ['admin.seminars.index', 'admin.seminars.*', 'calendar', 'Seminars'],
@@ -252,15 +251,7 @@
     </nav>
 
     <div class="shrink-0 border-t border-white/10 p-4">
-        <a
-            href="{{ route('home') }}"
-            class="mb-2 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
-        >
-            <i data-lucide="globe-2" class="size-5"></i>
-            Public Website
-        </a>
-
-        <form action="{{ route('logout') }}" method="POST">
+<form action="{{ route('logout') }}" method="POST">
             @csrf
 
             <button class="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-rose-300 hover:bg-rose-500/10">

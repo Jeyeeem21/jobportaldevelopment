@@ -4,6 +4,7 @@
 @section('meta_description', 'Browse jobs by category and discover opportunities that match your skills.')
 
 @section('content')
+<x-live-search placeholder="Search job categories..." />
 <x-public-page-header
     eyebrow="Explore Career Paths"
     title="Browse Job Categories"
@@ -75,5 +76,6 @@
             </div>
         @endif
     </div>
+        <div class="mt-10">{{ $categories->links() }}</div>
 </section>
 @endsection

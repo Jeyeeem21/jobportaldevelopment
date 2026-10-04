@@ -26,7 +26,7 @@ class UserController extends Controller
             })
             ->when($request->filled('role'), fn ($query) => $query->where('role', $request->role))
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->status))
-            ->orderBy('last_name')->orderBy('first_name')->paginate(15)->withQueryString();
+            ->orderBy('last_name')->orderBy('first_name')->get();
 
         return view('admin.users.index', compact('users'));
     }

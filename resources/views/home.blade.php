@@ -22,154 +22,22 @@
             </p>
 
             <div
-                x-data="{ tab: 'jobs' }"
+                x-data="{ query: '' }"
                 class="mt-9 max-w-3xl rounded-3xl border border-white/10 bg-navy-950/70 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl"
             >
-                {{-- Tabs --}}
-                <div class="flex gap-8 border-b border-white/10 px-2">
-                    <button
-                        type="button"
-                        @click="tab = 'jobs'"
-                        :class="tab === 'jobs'
-                            ? 'border-brand-400 text-white'
-                            : 'border-transparent text-slate-400'"
-                        class="flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-bold transition"
+                <label class="flex min-h-14 items-center gap-3 rounded-xl bg-white px-4 text-slate-400">
+                    <i data-lucide="search" class="size-5 shrink-0"></i>
+                    <input
+                        x-model.debounce.100ms="query"
+                        type="search"
+                        placeholder="Search jobs or companies..."
+                        class="w-full border-0 bg-transparent text-sm text-slate-900 outline-none focus:ring-0"
                     >
-                        <i data-lucide="search" class="size-4"></i>
-                        Find a Job
-                    </button>
+                </label>
 
-                    <button
-                        type="button"
-                        @click="tab = 'companies'"
-                        :class="tab === 'companies'
-                            ? 'border-brand-400 text-white'
-                            : 'border-transparent text-slate-400'"
-                        class="flex items-center gap-2 border-b-2 px-1 pb-3 text-sm font-bold transition"
-                    >
-                        <i data-lucide="building-2" class="size-4"></i>
-                        Find a Company
-                    </button>
-                </div>
-
-                {{-- Job Search --}}
-                <form
-                    x-show="tab === 'jobs'"
-                    x-transition
-                    action="{{ route('jobs.index') }}"
-                    method="GET"
-                    class="mt-4 grid gap-3 lg:grid-cols-[1.2fr_.85fr_auto]"
-                >
-                    <label class="flex min-h-14 items-center gap-3 rounded-xl bg-white px-4 text-slate-400">
-                        <i data-lucide="search" class="size-5 shrink-0"></i>
-
-                        <input
-                            type="text"
-                            name="keyword"
-                            placeholder="Job title, keywords, or company"
-                            class="w-full border-0 bg-transparent text-sm text-slate-900 outline-none"
-                        >
-                    </label>
-
-
-                    <button
-                        type="submit"
-                        class="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-6 text-sm font-bold text-white shadow-lg shadow-brand-900/30 transition hover:-translate-y-0.5"
-                    >
-                        <i data-lucide="search" class="size-5"></i>
-                        Search Jobs
-                    </button>
-                </form>
-
-                {{-- Company Search --}}
-                <form
-                    x-cloak
-                    x-show="tab === 'companies'"
-                    x-transition
-                    action="{{ route('companies.index') }}"
-                    method="GET"
-                    class="mt-4 grid gap-3 lg:grid-cols-[1.2fr_.85fr_auto]"
-                >
-                    <label class="flex min-h-14 items-center gap-3 rounded-xl bg-white px-4 text-slate-400">
-                        <i data-lucide="building-2" class="size-5 shrink-0"></i>
-
-                        <input
-                            type="text"
-                            name="keyword"
-                            placeholder="Company name or industry"
-                            class="w-full border-0 bg-transparent text-sm text-slate-900 outline-none"
-                        >
-                    </label>
-
-
-                    <button
-                        type="submit"
-                        class="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-6 text-sm font-bold text-white shadow-lg shadow-brand-900/30 transition hover:-translate-y-0.5"
-                    >
-                        <i data-lucide="search" class="size-5"></i>
-                        Search Companies
-                    </button>
-                </form>
-
-                {{-- Popular Searches --}}
-                <div
-                    x-show="tab === 'jobs'"
-                    class="mt-4 flex flex-wrap items-center gap-2 text-xs"
-                >
-                    <strong class="text-white">Popular searches:</strong>
-
-                    <a
-                        href="{{ route('jobs.index', ['keyword' => 'Web Developer']) }}"
-                        class="rounded-full border border-slate-600 px-3 py-1.5 text-slate-300 transition hover:border-brand-400 hover:text-white"
-                    >
-                        Web Developer
-                    </a>
-
-                    <a
-                        href="{{ route('jobs.index', ['keyword' => 'Graphic Designer']) }}"
-                        class="rounded-full border border-slate-600 px-3 py-1.5 text-slate-300 transition hover:border-brand-400 hover:text-white"
-                    >
-                        Graphic Designer
-                    </a>
-
-                    <a
-                        href="{{ route('jobs.index', ['keyword' => 'Marketing']) }}"
-                        class="rounded-full border border-slate-600 px-3 py-1.5 text-slate-300 transition hover:border-brand-400 hover:text-white"
-                    >
-                        Marketing
-                    </a>
-
-                    <a
-                        href="{{ route('jobs.index', ['keyword' => 'Data Analyst']) }}"
-                        class="rounded-full border border-slate-600 px-3 py-1.5 text-slate-300 transition hover:border-brand-400 hover:text-white"
-                    >
-                        Data Analyst
-                    </a>
-
-                    <a
-                        href="{{ route('jobs.remote') }}"
-                        class="rounded-full border border-slate-600 px-3 py-1.5 text-slate-300 transition hover:border-brand-400 hover:text-white"
-                    >
-                        Remote
-                    </a>
-                </div>
-
-                <div
-                    x-cloak
-                    x-show="tab === 'companies'"
-                    class="mt-4 flex flex-wrap items-center gap-2 text-xs"
-                >
-                    <strong class="text-white">Popular industries:</strong>
-
-                    @foreach (['Technology', 'Healthcare', 'Finance', 'BPO'] as $industry)
-                        <a
-                            href="{{ route('companies.index', ['keyword' => $industry]) }}"
-                            class="rounded-full border border-slate-600 px-3 py-1.5 text-slate-300 transition hover:border-brand-400 hover:text-white"
-                        >
-                            {{ $industry }}
-                        </a>
-                    @endforeach
-                </div>
+                <p class="mt-3 px-1 text-xs text-slate-400">
+                    Results appear automatically as you type — jobs and companies are searched together.
+                </p>
             </div>
         </div>
 
@@ -195,6 +63,81 @@
         </div>
     </div>
 </section>
+
+<section x-data="{ query: '' }" class="bg-slate-50 py-12" id="landing-search-results"
+    x-init="
+        const source = document.querySelector('section.relative.overflow-hidden input[type=search]');
+        if (source) {
+            query = source.value;
+            source.addEventListener('input', () => query = source.value);
+        }
+    ">
+    <div class="mx-auto max-w-7xl px-5 lg:px-8" x-show="query.trim().length > 0" x-cloak>
+        <div class="flex items-end justify-between gap-4">
+            <div>
+                <span class="text-xs font-extrabold uppercase tracking-[.2em] text-brand-600">Search Results</span>
+                <h2 class="mt-2 font-display text-3xl font-extrabold text-navy-950">
+                    Jobs & Companies
+                </h2>
+            </div>
+            <button type="button" @click="
+                query='';
+                const source=document.querySelector('section.relative.overflow-hidden input[type=search]');
+                if(source){source.value='';source.dispatchEvent(new Event('input'))}
+            " class="text-sm font-bold text-brand-600">Clear</button>
+        </div>
+
+        <div class="mt-8 grid gap-8 lg:grid-cols-2">
+            <div>
+                <h3 class="mb-4 flex items-center gap-2 font-display text-xl font-extrabold">
+                    <i data-lucide="briefcase-business" class="size-5 text-brand-600"></i>
+                    Jobs
+                </h3>
+                <div class="space-y-3">
+                    @foreach ($searchJobs as $job)
+                        <a href="{{ route('jobs.show', $job) }}"
+                           x-show="@js(strtolower($job->title.' '.$job->company?->name.' '.$job->location.' '.$job->category?->name)).includes(query.toLowerCase())"
+                           class="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <strong class="block text-sm text-slate-900">{{ $job->title }}</strong>
+                                    <span class="mt-1 block text-xs font-semibold text-brand-600">{{ $job->company?->name }}</span>
+                                </div>
+                                @if ($job->is_featured)
+                                    <span class="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-extrabold uppercase text-amber-700">Featured</span>
+                                @endif
+                            </div>
+                            <p class="mt-2 text-xs text-slate-500">{{ $job->location ?? 'Location not specified' }}</p>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+
+            <div>
+                <h3 class="mb-4 flex items-center gap-2 font-display text-xl font-extrabold">
+                    <i data-lucide="building-2" class="size-5 text-brand-600"></i>
+                    Companies
+                </h3>
+                <div class="space-y-3">
+                    @foreach ($searchCompanies as $company)
+                        <a href="{{ route('companies.show', $company) }}"
+                           x-show="@js(strtolower($company->name.' '.$company->industry?->name.' '.$company->city?->name)).includes(query.toLowerCase())"
+                           class="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <strong class="block text-sm text-slate-900">{{ $company->name }}</strong>
+                                    <span class="mt-1 block text-xs text-slate-500">{{ $company->industry?->name ?? 'General Industry' }}</span>
+                                </div>
+                                <span class="text-xs font-bold text-brand-600">{{ number_format($company->active_jobs_count) }} jobs</span>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 
 @if(\App\Models\SiteSetting::getValue('show_home_stats', true))
 <section class="relative z-10 -mt-10">
@@ -334,8 +277,9 @@
                     <div class="grid gap-4">
                         @foreach ($featuredJobs as $job)
                             <article
-                                class="group rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-xl sm:p-6"
+                                class="group relative rounded-3xl border-2 border-brand-200 bg-gradient-to-r from-brand-50/50 to-white p-5 shadow-md ring-1 ring-brand-100 transition duration-300 hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-xl sm:p-6"
                             >
+                                <span class="absolute -top-3 left-6 rounded-full bg-gradient-to-r from-brand-600 to-fuchsia-600 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-lg">Highlighted Job</span>
                                 <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
                                     {{-- Company logo --}}
                                     <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">

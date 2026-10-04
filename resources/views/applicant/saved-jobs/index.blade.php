@@ -18,7 +18,25 @@
 
 @if ($savedJobs->isNotEmpty())
     <div class="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        @foreach ($savedJobs as $savedJob)
+        
+<div data-datatable-wrapper class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <table data-local-datatable class="min-w-full">
+        <thead>
+            <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
+                <th class="px-4 py-4">Saved Jobs</th>
+                <th class="px-4 py-4 text-right">Details / Action</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            @foreach($savedJobs as $savedJob)
+                <tr>
+                    <td class="px-4 py-5 align-top">
+                        <div class="text-sm font-semibold text-slate-900">
+                            {'{'} $savedJob->title ?? $savedJob->name ?? $savedJob->full_name ?? $savedJob->reference_no ?? 'Record' {'}'}
+                        </div>
+                    </td>
+                    <td class="px-4 py-5 align-top">
+
             <article class="relative">
                 <x-public-job-card :job="$savedJob->job" />
 
@@ -30,10 +48,17 @@
                     </button>
                 </form>
             </article>
-        @endforeach
+        
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
+
     </div>
 
-    <div class="mt-8">{{ $savedJobs->links() }}</div>
+    <div class="mt-8"></div>
 @else
     <div class="mt-7 rounded-3xl border border-dashed border-slate-300 bg-white p-16 text-center">
         <i data-lucide="bookmark" class="mx-auto size-12 text-brand-500"></i>

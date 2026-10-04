@@ -24,7 +24,7 @@ class SavedJobController extends Controller
                 'job.workSetup',
             ])
             ->orderBy('saved_job_posts.title')
-            ->paginate(12);
+            ->get();
 
         return view('applicant.saved-jobs.index', compact('savedJobs'));
     }

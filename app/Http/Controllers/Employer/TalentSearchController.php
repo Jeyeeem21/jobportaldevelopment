@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Employer;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\TalentSearchService;
-use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TalentSearchController extends Controller
@@ -14,12 +13,10 @@ class TalentSearchController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(): View
     {
         return view('employer.talents.index', [
-            'applicants' => $this->talents->search($request),
-            'skills' => $this->talents->skills(),
-            'selectedSkills' => collect($request->input('skills', []))->map(fn ($id) => (int) $id)->all(),
+            'applicants' => $this->talents->search(),
         ]);
     }
 

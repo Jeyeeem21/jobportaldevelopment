@@ -15,7 +15,7 @@ class ActivityLogController extends Controller
             ->when($request->filled('action'), fn ($query) =>
                 $query->where('action', 'like', '%'.trim((string) $request->action).'%')
             )
-            ->latest('created_at')->paginate(25)->withQueryString();
+            ->latest('created_at')->get();
 
         return view('admin.activities.index', compact('activities'));
     }
