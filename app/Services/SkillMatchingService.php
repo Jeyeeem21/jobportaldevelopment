@@ -249,7 +249,7 @@ class SkillMatchingService
                     );
 
                 $job->setRelation(
-                    'currentMatch',
+                    'current_match',
                     $match
                 );
 
@@ -261,7 +261,7 @@ class SkillMatchingService
             ->filter(
                 function (Job $job) use ($minimum) {
                     return (float) $job
-                        ->currentMatch
+                        ->current_match
                         ->match_score
                         >= $minimum;
                 }
@@ -269,7 +269,7 @@ class SkillMatchingService
             ->sortByDesc(
                 function (Job $job) {
                     return (float) $job
-                        ->currentMatch
+                        ->current_match
                         ->match_score;
                 }
             )

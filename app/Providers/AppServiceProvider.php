@@ -50,5 +50,13 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(max(1, (int) SiteSetting::getValue('login_max_attempts', 5)))->by(strtolower((string) $request->input('email')).'|'.$request->ip()));
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        View::composer('layouts.auth', function ($view) {
+            $view->with('authStats', [
+                'jobs' => \App\Models\Job::published()->count(),
+                'employers' => \App\Models\User::where('role', 'employer')->where('status', 'active')->count(),
+                'hires' => \App\Models\JobApplication::where('status', 'hired')->count(),
+            ]);
+        });
     }
 }

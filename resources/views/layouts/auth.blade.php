@@ -64,9 +64,9 @@
 
                 <div class="mt-8 grid gap-4 xl:mt-10 xl:grid-cols-3">
                     @foreach ([
-                        ['briefcase', '10K+', 'Open Jobs'],
-                        ['building-2', '15K+', 'Employers'],
-                        ['badge-check', '25K+', 'Successful Hires'],
+                        ['briefcase', number_format($authStats['jobs']), 'Open Jobs'],
+                        ['building-2', number_format($authStats['employers']), 'Employers'],
+                        ['badge-check', number_format($authStats['hires']), 'Successful Hires'],
                     ] as $stat)
                         <div class="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur">
                             <i data-lucide="{{ $stat[0] }}" class="size-5 text-cyan-300"></i>

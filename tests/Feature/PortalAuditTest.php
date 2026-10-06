@@ -65,6 +65,43 @@ class PortalAuditTest extends TestCase
         }
     }
 
+    public function test_auth_statistics_follow_database_changes(): void
+    {
+        $employer = $this->user('employer');
+        $applicant = $this->user('applicant');
+        $company = Company::create(['name' => 'Stats Company', 'slug' => 'stats-company', 'status' => 'active']);
+        $category = \App\Models\JobCategory::create(['name' => 'Stats Category', 'slug' => 'stats-category']);
+        $type = \App\Models\JobType::create(['name' => 'Stats Type', 'slug' => 'stats-type']);
+        $setup = \App\Models\WorkSetup::create(['name' => 'Stats Setup', 'slug' => 'stats-setup']);
+        $job = \App\Models\Job::create([
+            'company_id' => $company->id, 'posted_by' => $employer->id,
+            'category_id' => $category->id, 'job_type_id' => $type->id, 'work_setup_id' => $setup->id,
+            'title' => 'Stats Job', 'slug' => 'stats-job', 'reference_no' => 'STATS-001',
+            'description' => 'Test job', 'location' => 'Manila', 'status' => 'published',
+            'approval_status' => 'approved', 'published_at' => now(),
+        ]);
+        $application = \App\Models\JobApplication::create([
+            'application_no' => 'STATS-APP-001', 'job_id' => $job->id,
+            'applicant_id' => $applicant->id, 'status' => 'hired', 'applied_at' => now(),
+        ]);
+        foreach (['/login', '/register'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            foreach (['Open Jobs', 'Employers', 'Successful Hires'] as $label) {
+                $this->assertMatchesRegularExpression('/<strong[^>]*>1<\/strong>\s*<small[^>]*>'.preg_quote($label, '/').'<\/small>/', $html);
+            }
+            $this->assertStringNotContainsString('10K+', $html);
+        }
+        $employer->update(['status' => 'suspended']);
+        $job->update(['status' => 'closed']);
+        $application->update(['status' => 'rejected']);
+        foreach (['/login', '/register'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            foreach (['Open Jobs', 'Employers', 'Successful Hires'] as $label) {
+                $this->assertMatchesRegularExpression('/<strong[^>]*>0<\/strong>\s*<small[^>]*>'.preg_quote($label, '/').'<\/small>/', $html);
+            }
+        }
+    }
+
     public function test_employer_modules_render(): void
     {
         $user = $this->user('employer');
@@ -142,6 +179,7 @@ class PortalAuditTest extends TestCase
         $resume = $applicant->resumes()->create(['title' => 'Audit Resume', 'file_name' => 'audit.pdf', 'file_path' => 'audit.pdf', 'is_default' => true]);
         \Illuminate\Support\Facades\Storage::disk('local')->put('audit.pdf', 'Test resume');
         $skill = \App\Models\Skill::create(['name' => 'Audit Skill', 'slug' => 'audit-skill', 'is_active' => true]);
+        $job->jobSkills()->create(['skill_id' => $skill->id, 'is_required' => true, 'weight' => 3, 'minimum_proficiency' => 'beginner']);
         $this->get(route('jobs.show', $job))->assertOk();
         $this->get(route('companies.show', $company))->assertOk()->assertSee('Audit Developer');
         $this->get('/')->assertSee('category=audit-category', false);
@@ -156,9 +194,12 @@ class PortalAuditTest extends TestCase
         $this->exportPreview('/applicant/saved-jobs', 'applicant-saved-jobs');
         $this->post('/applicant/jobs/'.$job->id.'/apply', ['resume_id' => $resume->id, 'confirmation' => 1])->assertSessionHasNoErrors()->assertRedirect();
         $application = $applicant->applications()->firstOrFail();
+        $this->get('/applicant/recommended-jobs')->assertOk()->assertSee('Audit Developer')->assertSee('92% Match')->assertSee('1/1');
+        $this->get('/applicant/dashboard')->assertOk()->assertSee('href="'.route('jobs.index').'"', false);
         foreach (['/applicant/applications', '/applicant/applications/'.$application->id, '/applicant/applications/'.$application->id.'/success', '/applicant/skills', '/applicant/recommended-jobs'] as $url) $this->get($url)->assertOk();
         $this->get('/applicant/resumes/'.$resume->id.'/download')->assertOk();
         $this->actingAs($employer);
+        $this->get('/employer/dashboard')->assertOk();
         $this->get('/employer/talents?q=NotMatching')->assertOk()->assertViewHas('applicants', fn ($users) => $users->isEmpty());
         $this->get('/employer/talents?skills[]='.$skill->id)->assertOk()->assertViewHas('applicants', fn ($users) => $users->count() === 1);
         $applicant->applicantProfile()->update(['skills_public' => false]);
@@ -168,6 +209,7 @@ class PortalAuditTest extends TestCase
         $this->exportPreview('/employer/jobs/'.$job->id.'/edit', 'employer-job-edit');
         foreach (['/employer/jobs', '/employer/jobs/'.$job->id, '/employer/jobs/'.$job->id.'/edit', '/employer/jobs/'.$job->id.'/skills', '/employer/applicants', '/employer/applicants/'.$application->id, '/employer/talents', '/employer/talents/'.$applicant->id] as $url) $this->get($url)->assertOk();
         $this->actingAs($admin);
+        foreach (['dashboard', 'applications', 'reports', 'reports/companies', 'reports/youth', 'reports/jobs', 'reports/seminars'] as $module) $this->get('/admin/'.$module)->assertOk();
         $this->exportPreview('/admin/jobs', 'admin-jobs');
         $this->exportPreview('/admin/settings/security', 'admin-settings');
         $this->exportPreview('/admin/talents', 'admin-talents');
