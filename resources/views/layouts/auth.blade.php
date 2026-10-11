@@ -78,7 +78,7 @@
             </div>
 
             <p class="relative z-10 shrink-0 text-xs text-slate-400">
-                © {{ date('Y') }} {{ $siteSettings['name'] ?? 'JobPortal' }}. All rights reserved.
+                © {{ date('Y') }} {{ $siteSettings['name'] ?? 'JobPortal' }}. All rights reserved. v1
             </p>
         </section>
 
@@ -115,7 +115,7 @@
                     @yield('content')
 
                     <p class="mt-8 text-center text-xs text-slate-400 lg:hidden">
-                        © {{ date('Y') }} {{ $siteSettings['name'] ?? 'JobPortal' }}. All rights reserved.
+                        © {{ date('Y') }} {{ $siteSettings['name'] ?? 'JobPortal' }}. All rights reserved. v1
                     </p>
                 </div>
             </div>

@@ -65,7 +65,7 @@
 
             <p class="mt-6 text-center text-xs text-slate-500">
                 &copy; {{ now()->year }} {{ config('app.name', 'JobPortal') }}.
-                All rights reserved.
+                All rights reserved. v1
             </p>
         </main>
     </div>
