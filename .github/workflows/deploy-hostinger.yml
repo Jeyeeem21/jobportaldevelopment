@@ -1,0 +1,62 @@
+name: Deploy JobPortal to Hostinger
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: hostinger-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build and deploy Laravel application
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the production revision
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js for the Vite build
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build production assets
+        run: |
+          npm ci
+          npm run build
+          test -f public/build/manifest.json
+
+      - name: Upload application code and compiled assets
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: >-
+            app,bootstrap,config,database,docs,public,resources,routes,scripts,
+            artisan,composer.json,composer.lock,package.json,package-lock.json,
+            vite.config.js
+          target: ${{ secrets.DEPLOY_PATH }}
+          overwrite: true
+
+      - name: Install production dependencies and run safe Laravel tasks
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: DEPLOY_PATH
+          script: |
+            set -eu
+            cd "$DEPLOY_PATH"
+            sh scripts/hostinger-post-deploy.sh
