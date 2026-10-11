@@ -3,7 +3,7 @@ name: Deploy JobPortal to Hostinger
 on:
   push:
     branches:
-      - main
+      - new-features
 
 concurrency:
   group: hostinger-production
