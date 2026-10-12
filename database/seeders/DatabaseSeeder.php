@@ -16,18 +16,18 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            JobCategorySeeder::class,
-            JobTypeSeeder::class,
-            WorkSetupSeeder::class,
-            ExperienceLevelSeeder::class,
-            EducationLevelSeeder::class,
-            SkillSeeder::class,
-            ApplicationEmailSettingSeeder::class,
-            // EducationSeeder::class,
-            SeminarSeeder::class,
-            SiteSettingSeeder::class,
+            // JobCategorySeeder::class,
+            // JobTypeSeeder::class,
+            // WorkSetupSeeder::class,
+            // ExperienceLevelSeeder::class,
+            // EducationLevelSeeder::class,
+            // SkillSeeder::class,
+            // ApplicationEmailSettingSeeder::class,
+            // // EducationSeeder::class,
+            // SeminarSeeder::class,
+            // SiteSettingSeeder::class,
             IndustrySeeder::class,
-            CompanySizeSeeder::class,
+            // CompanySizeSeeder::class,
         ]);
     }
 }
