@@ -158,6 +158,7 @@ class GoogleAuthController extends Controller
         }
 
         Auth::login($user, true);
+        $user->forceFill(['last_login_at' => now()])->save();
 
         request()->session()->regenerate();
 

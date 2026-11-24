@@ -63,6 +63,7 @@ class PortalAuditTest extends TestCase
         foreach (['dashboard', 'jobs', 'profile', 'resumes', 'applications', 'saved-jobs', 'settings', 'seminars', 'skills', 'recommended-jobs'] as $module) {
             $this->get('/applicant/'.$module)->assertOk();
         }
+        $this->get('/messages')->assertOk();
     }
 
     public function test_auth_statistics_follow_database_changes(): void
@@ -111,6 +112,7 @@ class PortalAuditTest extends TestCase
         foreach (['dashboard', 'company', 'jobs', 'jobs/create', 'applicants', 'profile', 'settings', 'talents'] as $module) {
             $this->get('/employer/'.$module)->assertOk();
         }
+        $this->get('/messages')->assertOk();
     }
 
     public function test_admin_modules_render(): void
@@ -119,6 +121,7 @@ class PortalAuditTest extends TestCase
         foreach (['dashboard', 'users', 'companies', 'jobs', 'jobs/create', 'applications', 'activity-logs', 'profile', 'seminars', 'seminars/create', 'talents', 'reports', 'reports/companies', 'reports/youth', 'reports/jobs', 'reports/seminars'] as $module) {
             $this->get('/admin/'.$module)->assertOk();
         }
+        $this->get('/messages')->assertOk();
         foreach (\App\Http\Controllers\Admin\SettingController::GROUPS as $group) {
             $this->get('/admin/settings/'.$group)->assertOk();
         }
@@ -185,7 +188,26 @@ class PortalAuditTest extends TestCase
         $this->get('/')->assertSee('category=audit-category', false);
         $this->actingAs($applicant);
         $this->post('/applicant/skills', ['skill_id' => $skill->id, 'proficiency_level' => 'advanced', 'years_experience' => 2])->assertSessionHasNoErrors()->assertRedirect();
+        $profileData = [
+            'first_name' => 'Audit', 'last_name' => 'Applicant', 'phone' => '09123456789',
+            'headline' => 'Applicant headline', 'professional_summary' => 'Applicant about information',
+            'date_of_birth' => '2000-01-01', 'gender' => 'female', 'civil_status' => 'single',
+            'nationality' => 'Filipino', 'address' => 'Complete applicant address',
+            'years_of_experience' => 0, 'employment_status' => 'unemployed',
+            'preferred_work_setup' => 'any', 'preferred_job_type' => 'any',
+            'is_searchable' => 1,
+        ];
+        $this->put('/applicant/profile', $profileData)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(100, $applicant->applicantProfile()->firstOrFail()->profile_completion);
+        $this->assertSame(today()->year - 2000, $applicant->applicantProfile()->firstOrFail()->age);
+        $this->get('/applicant/dashboard')->assertOk()->assertSee('100%')->assertSee('Audit Developer');
+        $this->exportPreview('/applicant/dashboard', 'applicant-dashboard');
+        $this->exportPreview('/applicant/profile', 'applicant-profile');
         $this->post('/applicant/saved-jobs/'.$job->id)->assertRedirect();
+        $this->postJson('/applicant/saved-jobs/'.$job->id)->assertOk()->assertJson(['saved' => true]);
+        $this->assertSame(1, $applicant->savedJobs()->count());
+        $this->get('/jobs')->assertOk()->assertSee('aria-pressed="true"', false);
+        $this->exportPreview('/jobs', 'jobs');
         $this->get('/applicant/saved-jobs')->assertOk()->assertSee('Audit Developer')->assertDontSee("{'{'}", false);
         $this->get('/applicant/resumes')->assertOk()->assertSee('Audit Resume')->assertDontSee("{'{'}", false);
         $this->get('/applicant/jobs/'.$job->id.'/apply')->assertOk();
@@ -195,11 +217,46 @@ class PortalAuditTest extends TestCase
         $this->post('/applicant/jobs/'.$job->id.'/apply', ['resume_id' => $resume->id, 'confirmation' => 1])->assertSessionHasNoErrors()->assertRedirect();
         $application = $applicant->applications()->firstOrFail();
         $this->get('/applicant/recommended-jobs')->assertOk()->assertSee('Audit Developer')->assertSee('92% Match')->assertSee('1/1');
+        // A single shared skill must qualify even when many requirements lower the score below 15%.
+        foreach (range(1, 10) as $number) {
+            $missingSkill = \App\Models\Skill::create(['name' => 'Missing '.$number, 'slug' => 'missing-'.$number, 'is_active' => true]);
+            $job->jobSkills()->create(['skill_id' => $missingSkill->id, 'is_required' => true, 'weight' => 5]);
+        }
+        $this->get('/applicant/recommended-jobs')->assertOk()->assertSee('Audit Developer');
+        $this->get('/jobs')->assertOk()->assertSee('Recommended Jobs For You');
+        $this->assertLessThan(15, \App\Models\JobMatchScore::where('job_id', $job->id)->firstOrFail()->match_score);
         $this->get('/applicant/dashboard')->assertOk()->assertSee('href="'.route('jobs.index').'"', false);
         foreach (['/applicant/applications', '/applicant/applications/'.$application->id, '/applicant/applications/'.$application->id.'/success', '/applicant/skills', '/applicant/recommended-jobs'] as $url) $this->get($url)->assertOk();
         $this->get('/applicant/resumes/'.$resume->id.'/download')->assertOk();
         $this->actingAs($employer);
         $this->get('/employer/dashboard')->assertOk();
+        $this->patch('/employer/applicants/'.$application->id.'/status', ['status' => 'interview'])->assertSessionHasErrors(['interview_at', 'interview_mode']);
+        $this->assertSame('submitted', $application->fresh()->status);
+        $this->patch('/employer/applicants/'.$application->id.'/status', [
+            'status' => 'interview', 'interview_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+            'interview_mode' => 'online', 'interview_meeting_link' => 'https://example.test/meeting',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('online', $application->fresh()->interview_mode);
+        $this->exportPreview('/employer/applicants/'.$application->id, 'employer-applicant');
+        $this->assertNotNull($application->fresh()->interview_at);
+        $this->actingAs($applicant)->get('/applicant/applications?status=interview')->assertOk()->assertSee('Audit Developer');
+        $this->actingAs($employer);
+        \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\ApplicantInterviewScheduledMail::class);
+        $this->actingAs($applicant)->get('/applicant/applications/'.$application->id)->assertOk()->assertSee('Join interview');
+        $this->actingAs($employer)->patch('/employer/applicants/'.$application->id.'/status', [
+            'status' => 'interview', 'interview_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+            'interview_mode' => 'face_to_face', 'interview_location' => 'Office interview address',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertNull($application->fresh()->interview_meeting_link);
+        $this->patch('/employer/applicants/'.$application->id.'/status', [
+            'status' => 'interview', 'interview_at' => now()->subDay()->format('Y-m-d\TH:i'),
+            'interview_mode' => 'face_to_face',
+        ])->assertSessionHasErrors(['interview_at', 'interview_location']);
+        $otherEmployer = User::create(['first_name' => 'Other', 'last_name' => 'Employer', 'email' => 'other-employer@example.test', 'password' => 'password', 'role' => 'employer', 'status' => 'active']);
+        $this->actingAs($otherEmployer)->patch('/employer/applicants/'.$application->id.'/status', ['status' => 'under_review'])->assertForbidden();
+        $this->assertSame('interview', $application->fresh()->status);
+        $this->actingAs($employer);
+        $this->get('/employer/applicants?status=interview')->assertOk()->assertSee('Audit');
         $this->get('/employer/talents?q=NotMatching')->assertOk()->assertViewHas('applicants', fn ($users) => $users->isEmpty());
         $this->get('/employer/talents?skills[]='.$skill->id)->assertOk()->assertViewHas('applicants', fn ($users) => $users->count() === 1);
         $applicant->applicantProfile()->update(['skills_public' => false]);
@@ -214,7 +271,14 @@ class PortalAuditTest extends TestCase
         $this->exportPreview('/admin/settings/security', 'admin-settings');
         $this->exportPreview('/admin/talents', 'admin-talents');
         foreach (['/admin/users', '/admin/users/'.$applicant->id, '/admin/companies/'.$company->id, '/admin/jobs/'.$job->id, '/admin/talents', '/admin/talents/'.$applicant->id] as $url) $this->assertSame(200, $this->get($url)->status(), $url);
-        $this->get('/admin/applications/'.$application->id)->assertNotFound();
+        $this->get('/admin/applications/'.$application->id)->assertOk();
+        $this->get('/admin/applications?status=interview')->assertOk()->assertSee('Audit Developer');
+        $this->get('/admin/users/'.$applicant->id)->assertOk()->assertSee('Complete applicant address')->assertSee('Filipino')->assertDontSee('name="first_name"', false);
+        $this->exportPreview('/admin/users/'.$applicant->id, 'admin-user');
+        $this->exportPreview('/admin/applications', 'admin-applications');
+        $this->put('/admin/users/'.$applicant->id, ['role' => 'applicant', 'status' => 'active', 'first_name' => 'Tampered', 'email' => 'changed@example.test'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Audit', $applicant->fresh()->first_name);
+        $this->assertSame('applicant@example.test', $applicant->fresh()->email);
         $job->update(['posted_by' => $admin->id]);
         $this->get('/admin/applications/'.$application->id)->assertOk();
         $this->actingAs($employer);
@@ -243,6 +307,26 @@ class PortalAuditTest extends TestCase
         $this->post('/logout')->assertRedirect('/');
     }
 
+    public function test_password_and_google_logins_record_last_login(): void
+    {
+        $applicant = $this->user('applicant');
+        $this->post('/login', ['email' => $applicant->email, 'password' => 'TestPassword!123'])->assertRedirect();
+        $this->assertNotNull($applicant->fresh()->last_login_at);
+        $this->post('/logout');
+        $applicant->forceFill(['last_login_at' => null])->save();
+        $googleUser = (new \Laravel\Socialite\Two\User())->map([
+            'id' => 'audit-google-id', 'name' => 'Audit Applicant', 'email' => $applicant->email,
+        ]);
+        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->with('google')->once()->andReturn(
+            new class($googleUser) {
+                public function __construct(private $googleUser) {}
+                public function user() { return $this->googleUser; }
+            }
+        );
+        $this->get(route('auth.google.callback'))->assertRedirect();
+        $this->assertNotNull($applicant->fresh()->last_login_at);
+    }
+
     public function test_seminar_registration_capacity_and_cancellation(): void
     {
         \Illuminate\Support\Facades\Mail::fake();
@@ -264,6 +348,19 @@ class PortalAuditTest extends TestCase
         $this->assertSame('cancelled', $registration->fresh()->status);
         $this->actingAs($this->user('admin'));
         foreach (['admin.seminars.show', 'admin.seminars.edit', 'admin.seminars.attendance', 'admin.seminars.certificates.edit'] as $name) $this->get(route($name, $seminar))->assertOk();
+        $excel = $this->get(route('admin.seminars.attendance.excel', $seminar))->assertOk();
+        $this->assertStringStartsWith('PK', $excel->streamedContent());
+        $pdf = $this->get(route('admin.seminars.attendance.pdf', $seminar))->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        $this->patch(route('admin.seminars.registrations.status', [$seminar, $registration]), ['status' => 'attended'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->put(route('admin.seminars.certificates.update', $seminar), ['title' => 'Audit Certificate', 'is_enabled' => 1, 'certificate_text' => 'Completed Audit Training'])->assertSessionHasNoErrors()->assertRedirect();
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $registration = app(\App\Services\SeminarCertificateService::class)->generate($registration->fresh());
+        $this->assertNotNull($registration->certificate_generated_at);
+        $this->assertStringStartsWith('%PDF', \Illuminate\Support\Facades\Storage::disk('public')->get($registration->certificate_path));
+        $this->get(route('certificates.verify', $registration->certificate_number))->assertOk()->assertSee('Audit Training');
+        $this->actingAs($applicant)->get(route('applicant.seminars.certificate.download', $registration))->assertOk();
+        $this->actingAs($other)->get(route('applicant.seminars.certificate.download', $registration))->assertForbidden();
     }
 
     public function test_admin_settings_reach_frontend(): void
@@ -274,5 +371,171 @@ class PortalAuditTest extends TestCase
         $this->put('/admin/settings/legal', ['terms_of_service' => 'Audit terms content', 'privacy_policy' => 'Audit privacy content'])->assertSessionHasNoErrors()->assertRedirect();
         $this->get('/terms')->assertSee('Audit terms content');
         $this->get('/privacy')->assertSee('Audit privacy content');
+    }
+
+    public function test_resume_upload_default_visibility_and_ownership(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $applicant = $this->user('applicant');
+        $this->actingAs($applicant);
+        foreach (['First resume', 'Second resume'] as $title) {
+            $this->post('/applicant/resumes', [
+                'title' => $title,
+                'resume' => \Illuminate\Http\UploadedFile::fake()->create('resume.pdf', 20, 'application/pdf'),
+            ])->assertSessionHasNoErrors()->assertRedirect();
+        }
+        $first = $applicant->resumes()->oldest('id')->firstOrFail();
+        $second = $applicant->resumes()->latest('id')->firstOrFail();
+        $this->assertTrue($first->is_default);
+        $this->patch('/applicant/resumes/'.$second->id.'/default')->assertRedirect();
+        $this->assertFalse($first->fresh()->is_default);
+        $this->assertTrue($second->fresh()->is_default);
+        $this->put('/applicant/settings/visibility', ['public_resume_id' => $second->id, 'is_searchable' => 1, 'skills_public' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        $this->actingAs($this->user('employer'))->get('/talent-resumes/'.$second->id.'/download')->assertOk();
+        $this->get('/talent-resumes/'.$first->id.'/download')->assertNotFound();
+        $this->delete('/applicant/resumes/'.$second->id)->assertForbidden();
+        $this->actingAs($applicant)->delete('/applicant/resumes/'.$second->id)->assertRedirect();
+        $this->assertTrue($first->fresh()->is_default);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($second->file_path);
+    }
+
+    public function test_password_updates_for_all_roles(): void
+    {
+        foreach (['applicant', 'employer', 'admin'] as $role) {
+            $user = $this->user($role);
+            $url = $role === 'admin' ? '/admin/profile/password' : '/'.$role.'/settings/password';
+            $this->actingAs($user)->put($url, ['current_password' => 'wrong', 'password' => 'NewPassword!123', 'password_confirmation' => 'NewPassword!123'])->assertSessionHasErrors('current_password');
+            $this->put($url, ['current_password' => 'TestPassword!123', 'password' => 'NewPassword!123', 'password_confirmation' => 'NewPassword!123'])->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NewPassword!123', $user->fresh()->password));
+        }
+    }
+
+    public function test_admin_lookup_crud_and_colliding_slugs(): void
+    {
+        $this->actingAs($this->user('admin'));
+        foreach ([
+            'job-categories' => \App\Models\JobCategory::class,
+            'job-types' => \App\Models\JobType::class,
+            'work-setups' => \App\Models\WorkSetup::class,
+            'experience-levels' => \App\Models\ExperienceLevel::class,
+            'education-levels' => \App\Models\EducationLevel::class,
+            'educations' => \App\Models\Education::class,
+        ] as $type => $model) {
+            $this->post('/admin/lookups/'.$type, ['name' => 'Audit Lookup', 'is_active' => 1])->assertSessionHasNoErrors()->assertRedirect();
+            $item = $model::where('name', 'Audit Lookup')->firstOrFail();
+            $this->put('/admin/lookups/'.$type.'/'.$item->id, ['name' => 'Updated Lookup', 'is_active' => 1])->assertSessionHasNoErrors()->assertRedirect();
+            $this->get('/admin/lookups/'.$type.'?keyword=Updated')->assertOk()->assertSee('Updated Lookup');
+            $this->delete('/admin/lookups/'.$type.'/'.$item->id)->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertNull($model::find($item->id));
+        }
+        foreach (['Name With Space', 'Name-With-Space'] as $name) {
+            $this->post('/admin/lookups/job-types', ['name' => $name, 'is_active' => 1])->assertSessionHasNoErrors()->assertRedirect();
+        }
+        $this->assertSame(2, \App\Models\JobType::count());
+    }
+
+    public function test_admin_report_exports_and_date_validation(): void
+    {
+        $this->actingAs($this->user('admin'));
+        foreach (['summary', 'companies', 'youth', 'jobs', 'seminars'] as $report) {
+            $excel = $this->get('/admin/reports/export/excel?report='.$report)->assertOk();
+            $this->assertStringStartsWith('PK', $excel->streamedContent());
+            $pdf = $this->get('/admin/reports/export/pdf?report='.$report)->assertOk();
+            $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        }
+        $this->getJson('/admin/reports?from=invalid')->assertUnprocessable();
+        $this->getJson('/admin/reports?from=2026-11-24&to=2026-11-01')->assertUnprocessable();
+    }
+
+    public function test_registration_and_password_reset_otp_workflow(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        foreach (['applicant', 'employer'] as $role) {
+            $this->post('/register', [
+                'role' => $role, 'first_name' => 'Registered', 'last_name' => ucfirst($role),
+                'email' => 'registered-'.$role.'@example.test', 'password' => 'TestPassword!123',
+                'password_confirmation' => 'TestPassword!123', 'terms' => 1,
+                'headline' => 'New applicant', 'position' => 'Hiring Manager',
+            ])->assertSessionHasNoErrors()->assertRedirect('/'.$role.'/dashboard');
+            $this->get('/'.$role.'/dashboard')->assertOk();
+            $this->post('/logout')->assertRedirect();
+        }
+        $email = 'registered-applicant@example.test';
+        $this->post('/forgot-password/send-otp', ['email' => $email])->assertSessionHasNoErrors()->assertRedirect(route('password.otp.verify.form'));
+        $mail = \Illuminate\Support\Facades\Mail::sent(\App\Mail\PasswordResetOtpMail::class)->first();
+        $this->assertNotNull($mail);
+        $this->get('/forgot-password/verify-otp')->assertOk();
+        $this->post('/forgot-password/verify-otp', ['otp' => $mail->otp])->assertSessionHasNoErrors()->assertRedirect(route('password.otp.reset.form'));
+        $this->get('/forgot-password/reset')->assertOk();
+        $this->post('/forgot-password/reset', ['password' => 'ResetPassword!123', 'password_confirmation' => 'ResetPassword!123'])->assertSessionHasNoErrors()->assertRedirect('/login');
+        $this->assertNotNull(\App\Models\PasswordResetOtp::where('email', $email)->firstOrFail()->used_at);
+        $this->post('/login', ['email' => $email, 'password' => 'ResetPassword!123'])->assertSessionHasNoErrors()->assertRedirect('/applicant/dashboard');
+    }
+
+    public function test_company_setup_job_creation_moderation_and_skills(): void
+    {
+        $employer = $this->user('employer');
+        $admin = $this->user('admin');
+        $applicant = $this->user('applicant');
+        $this->actingAs($employer)->put('/employer/company', [
+            'name' => 'Workflow Company', 'description' => 'Hiring company', 'position' => 'Hiring Manager',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $company = Company::where('name', 'Workflow Company')->firstOrFail();
+        $this->get('/employer/jobs/create')->assertForbidden();
+        $this->actingAs($admin)->patch('/admin/companies/'.$company->id.'/status', [
+            'verification_status' => 'verified', 'status' => 'active',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $category = \App\Models\JobCategory::create(['name' => 'Workflow Category', 'slug' => 'workflow-category']);
+        $type = \App\Models\JobType::create(['name' => 'Workflow Type', 'slug' => 'workflow-type']);
+        $setup = \App\Models\WorkSetup::create(['name' => 'Workflow Setup', 'slug' => 'workflow-setup']);
+        $data = [
+            'title' => 'Workflow Job', 'description' => 'Workflow opportunity', 'location' => 'Manila',
+            'category_id' => $category->id, 'job_type_id' => $type->id, 'work_setup_id' => $setup->id,
+            'number_of_positions' => 1, 'salary_currency' => 'PHP', 'salary_period' => 'monthly',
+            'status' => 'published', 'seminar_requirement' => 'none',
+        ];
+        $this->actingAs($employer->fresh())->post('/employer/jobs', $data)->assertSessionHasNoErrors()->assertRedirect();
+        $job = \App\Models\Job::where('title', 'Workflow Job')->firstOrFail();
+        $this->assertSame('pending', $job->approval_status);
+        $this->get(route('jobs.show', $job))->assertNotFound();
+        $this->actingAs($admin)->patch('/admin/jobs/'.$job->id.'/approval', ['approval_status' => 'approved'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->get(route('jobs.show', $job))->assertOk();
+        $skill = \App\Models\Skill::create(['name' => 'Workflow Skill', 'slug' => 'workflow-skill', 'is_active' => true]);
+        $this->actingAs($employer)->put('/employer/jobs/'.$job->id.'/skills', ['skills' => [[
+            'skill_id' => $skill->id, 'is_required' => 1, 'weight' => 3, 'minimum_proficiency' => 'beginner',
+        ]]])->assertSessionHasNoErrors()->assertRedirect();
+        $this->actingAs($applicant)->post('/applicant/skills', ['skill_id' => $skill->id, 'proficiency_level' => 'beginner'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->get('/applicant/recommended-jobs')->assertOk()->assertSee('Workflow Job');
+        $applicantSkill = $applicant->applicantSkills()->firstOrFail();
+        $this->delete('/applicant/skills/'.$applicantSkill->id)->assertRedirect();
+        $this->get('/applicant/recommended-jobs')->assertOk()->assertDontSee('Workflow Job');
+        SiteSetting::putValue('job_posting_enabled', false, 'maintenance', 'boolean');
+        $this->actingAs($employer->fresh())->get('/employer/jobs/'.$job->id.'/edit')->assertOk()->assertSee('value="Manila"', false);
+        $updatedData = array_replace($data, ['location' => 'Pinamalayan, Oriental Mindoro', 'title' => 'Updated Workflow Job']);
+        $this->put('/employer/jobs/'.$job->id, $updatedData)->assertSessionHasNoErrors()->assertRedirect(route('employer.jobs.show', $job));
+        $this->assertSame('Pinamalayan, Oriental Mindoro', $job->fresh()->location);
+        $this->get('/employer/jobs/'.$job->id.'/edit')->assertOk()->assertSee('value="Pinamalayan, Oriental Mindoro"', false);
+        $job->update(['location' => '']);
+        $company->update(['address' => 'Suggested company address']);
+        $editUrl = '/employer/jobs/'.$job->id.'/edit';
+        $this->get($editUrl)->assertOk()->assertSee('value="Suggested company address"', false)->assertSee('This job has no saved location.');
+        $this->from($editUrl)->put('/employer/jobs/'.$job->id, array_replace($updatedData, ['title' => '', 'location' => 'Corrected job location']))->assertRedirect($editUrl)->assertSessionHasErrors('title');
+        $this->get($editUrl)->assertOk()->assertSee('value="Corrected job location"', false);
+        $this->put('/employer/jobs/'.$job->id, array_replace($updatedData, ['location' => '']))->assertRedirect()->assertSessionHasErrors('location');
+        $this->put('/employer/jobs/'.$job->id, $updatedData)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Pinamalayan, Oriental Mindoro', $job->fresh()->location);
+        $this->get('/employer/jobs/create')->assertStatus(503);
+        $this->post('/employer/jobs', $data)->assertStatus(503);
+        $this->put('/employer/jobs/'.$job->id, array_replace($updatedData, ['status' => 'closed']))->assertSessionHasNoErrors()->assertRedirect();
+        $this->put('/employer/jobs/'.$job->id, $updatedData)->assertRedirect()->assertSessionHasErrors('status');
+        $this->assertSame('closed', $job->fresh()->status);
+        $this->put('/employer/jobs/'.$job->id, array_replace($updatedData, ['status' => 'draft']))->assertSessionHasNoErrors()->assertRedirect();
+        SiteSetting::putValue('job_posting_enabled', true, 'maintenance', 'boolean');
+        $this->actingAs($admin)->post('/admin/jobs', array_replace($data, ['company_id' => $company->id, 'location' => '']))->assertRedirect()->assertSessionHasErrors('location');
+        $this->actingAs($admin)->post('/admin/jobs', $data + ['company_id' => $company->id])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(2, \App\Models\Job::count());
+        $this->actingAs($employer)->delete('/employer/jobs/'.$job->id)->assertRedirect();
+        $this->get(route('jobs.show', $job))->assertNotFound();
     }
 }

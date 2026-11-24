@@ -33,7 +33,7 @@ class UserController extends Controller
 
     public function show(User $user): View
     {
-        $user->load(['applicantProfile', 'employerProfile.company']);
+        $user->load(['applicantProfile.city', 'applicantProfile.country', 'employerProfile.company', 'applicantSkills.skill', 'experiences', 'educations.educationLevel', 'resumes']);
 
         return view('admin.users.show', compact('user'));
     }
@@ -41,11 +41,6 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
             'role' => ['required', Rule::in(['admin', 'employer', 'applicant'])],
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
         ]);

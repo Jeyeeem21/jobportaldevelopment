@@ -18,6 +18,8 @@ class ApplicantProfile extends Model
         'professional_summary',
         'date_of_birth',
         'gender',
+        'civil_status',
+        'nationality',
         'address',
         'postal_code',
         'current_salary',
@@ -49,6 +51,22 @@ class ApplicantProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getAgeAttribute(): ?int
+    {
+        return $this->date_of_birth?->age;
+    }
+
+    public function getProfileCompletionAttribute($value): int
+    {
+        // Count the fields applicants can actually edit; age is derived from birth date.
+        $fields = ['headline', 'professional_summary', 'date_of_birth', 'gender',
+            'civil_status', 'nationality', 'address', 'years_of_experience',
+            'employment_status', 'preferred_work_setup', 'preferred_job_type'];
+        $completed = collect($fields)->filter(fn ($field) => filled($this->getAttribute($field)))->count();
+
+        return (int) round(($completed / count($fields)) * 100);
     }
 
     public function city(): BelongsTo

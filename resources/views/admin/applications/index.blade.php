@@ -5,7 +5,7 @@
 @section('content')
 <div>
     <h2 class="font-display text-3xl font-extrabold">Application Monitoring</h2>
-    <p class="mt-2 text-sm text-slate-500">Applications for jobs posted by administrators.</p>
+    <p class="mt-2 text-sm text-slate-500">Monitor applications across all employers and administrator job posts.</p>
 </div>
 
 <section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -34,7 +34,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                @foreach($applications as $application)
+                @forelse($applications as $application)
                     <tr>
                         <td class="px-4 py-5">
                             <strong class="block text-sm">{{ $application->applicant?->full_name }}</strong>
@@ -53,7 +53,9 @@
                                class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">View</a>
                         </td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">No applications match the selected filters.</td></tr>
+                @endforelse
             </tbody>
         </table>
     </div>

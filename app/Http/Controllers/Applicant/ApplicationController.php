@@ -20,7 +20,7 @@ class ApplicationController extends Controller
                 'resume',
             ])
             ->when($request->filled('status'), function ($query) use ($request) {
-                $query->where('status', $request->status);
+                $query->where('job_applications.status', $request->status);
             })
             ->select('job_applications.*')
             ->join('jobs as application_jobs', 'application_jobs.id', '=', 'job_applications.job_id')

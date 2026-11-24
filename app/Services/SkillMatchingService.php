@@ -208,10 +208,12 @@ class SkillMatchingService
     public function recommendedJobs(
         User $applicant,
         int $limit = 20,
-        float $minimum = 30
+        float $minimum = 0
     ) {
+        $applicant->loadMissing('applicantSkills.skill');
         $jobs = Job::query()
             ->published()
+            ->whereHas('jobSkills', fn ($query) => $query->whereIn('skill_id', $applicant->applicantSkills->pluck('skill_id')))
             ->with([
                 'company',
                 'category',
@@ -260,7 +262,7 @@ class SkillMatchingService
         return $jobs
             ->filter(
                 function (Job $job) use ($minimum) {
-                    return (float) $job
+                    return $job->current_match->matched_skills > 0 && (float) $job
                         ->current_match
                         ->match_score
                         >= $minimum;
@@ -280,6 +282,7 @@ class SkillMatchingService
     public function refreshApplicantScores(
         User $applicant
     ): void {
+        $applicant->unsetRelation('applicantSkills');
         JobMatchScore::query()
             ->where(
                 'applicant_id',
@@ -291,6 +294,7 @@ class SkillMatchingService
     public function refreshJobScores(
         Job $job
     ): void {
+        $job->unsetRelation('jobSkills');
         JobMatchScore::query()
             ->where(
                 'job_id',

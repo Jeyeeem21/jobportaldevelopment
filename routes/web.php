@@ -61,6 +61,9 @@ use App\Http\Controllers\TalentResumeController;
 use App\Http\Controllers\ResumeDownloadController;
 
 Route::middleware('auth')->group(function () {
+    Route::get('/messages', [\App\Http\Controllers\ApplicationMessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/{application}', [\App\Http\Controllers\ApplicationMessageController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{application}', [\App\Http\Controllers\ApplicationMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])
         ->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])

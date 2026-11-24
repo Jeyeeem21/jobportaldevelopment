@@ -67,6 +67,8 @@ class ProfileController extends Controller
                 'professional_summary',
                 'date_of_birth',
                 'gender',
+                'civil_status',
+                'nationality',
                 'address',
                 'city_id',
                 'country_id',
@@ -83,12 +85,6 @@ class ProfileController extends Controller
 
             $profileData['willing_to_relocate'] = $request->boolean('willing_to_relocate');
             $profileData['is_searchable'] = $request->boolean('is_searchable');
-            $profileData['profile_completion'] = $this->calculateCompletion(
-                array_merge($request->validated(), [
-                    'avatar' => $userData['avatar'] ?? $user->avatar,
-                ])
-            );
-
             $user->applicantProfile()->updateOrCreate(
                 ['user_id' => $user->id],
                 $profileData
@@ -98,27 +94,4 @@ class ProfileController extends Controller
         return back()->with('success', 'Your profile has been updated successfully.');
     }
 
-    private function calculateCompletion(array $data): int
-    {
-        $fields = [
-            'avatar',
-            'headline',
-            'professional_summary',
-            'date_of_birth',
-            'gender',
-            'address',
-            'city_id',
-            'country_id',
-            'years_of_experience',
-            'employment_status',
-            'preferred_work_setup',
-            'preferred_job_type',
-        ];
-
-        $completed = collect($fields)
-            ->filter(fn (string $field) => filled($data[$field] ?? null))
-            ->count();
-
-        return (int) round(($completed / count($fields)) * 100);
-    }
 }

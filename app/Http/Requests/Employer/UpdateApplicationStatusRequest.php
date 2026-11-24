@@ -28,6 +28,10 @@ class UpdateApplicationStatusRequest extends FormRequest
                 ]),
             ],
             'remarks' => ['nullable', 'string', 'max:2000'],
+            'interview_at' => ['exclude_unless:status,interview', 'required', 'date', 'after:now'],
+            'interview_mode' => ['exclude_unless:status,interview', 'required', Rule::in(['online', 'face_to_face'])],
+            'interview_location' => ['exclude_unless:status,interview', 'required_if:interview_mode,face_to_face', 'nullable', 'string', 'max:2000'],
+            'interview_meeting_link' => ['exclude_unless:status,interview', 'required_if:interview_mode,online', 'nullable', 'url:http,https', 'max:2000'],
             'employer_notes' => ['nullable', 'string', 'max:10000'],
             'rejection_reason' => [
                 Rule::requiredIf($this->input('status') === 'rejected'),

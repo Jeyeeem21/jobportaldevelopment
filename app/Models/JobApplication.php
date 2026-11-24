@@ -29,6 +29,10 @@ class JobApplication extends Model
     'hired_at',
     'employer_notes',
     'rejection_reason',
+    'interview_at',
+    'interview_mode',
+    'interview_location',
+    'interview_meeting_link',
 ];
 
     protected function casts(): array
@@ -42,6 +46,7 @@ class JobApplication extends Model
             'rejected_at' => 'datetime',
             'hired_at' => 'datetime',
             'withdrawn_at' => 'datetime',
+            'interview_at' => 'datetime',
         ];
     }
 
@@ -68,5 +73,15 @@ class JobApplication extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(ApplicationStatusHistory::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ApplicationMessage::class);
+    }
+
+    public function latestMessage(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ApplicationMessage::class)->latestOfMany();
     }
 }

@@ -58,5 +58,12 @@ class AppServiceProvider extends ServiceProvider
                 'hires' => \App\Models\JobApplication::where('status', 'hired')->count(),
             ]);
         });
+
+        View::composer('components.public-job-card', function ($view) {
+            $user = auth()->user();
+            if (! $user?->isApplicant()) return;
+            $user->loadMissing('savedJobs');
+            $view->with('isSaved', $user->savedJobs->contains('job_id', $view->getData()['job']->id));
+        });
     }
 }

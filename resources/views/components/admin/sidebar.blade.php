@@ -1,4 +1,5 @@
 <aside
+    data-portal-role="admin"
     class="fixed inset-y-0 left-0 z-50 flex w-[290px] -translate-x-full flex-col bg-navy-950 text-white shadow-2xl transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
 >
@@ -38,6 +39,7 @@
                 ['admin.users.index', 'admin.users.*', 'users-round', 'Users'],
                 ['admin.companies.index', 'admin.companies.*', 'building-2', 'Companies'],
                 ['admin.applications.index', 'admin.applications.*', 'file-check-2', 'Applications'],
+                ['messages.index', 'messages.*', 'messages-square', 'Messages'],
                 ['admin.seminars.index', 'admin.seminars.*', 'calendar', 'Seminars'],
                 ['admin.talents.index', 'admin.talents.*', 'users-round', 'Talent Search'],
             ];

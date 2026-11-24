@@ -172,7 +172,8 @@ class LookupController extends Controller
             $request,
             $data,
             $type,
-            $table
+            $table,
+            $item->getKey()
         );
 
         $item->update($data);
@@ -407,10 +408,17 @@ class LookupController extends Controller
         Request $request,
         array $data,
         string $type,
-        string $table
+        string $table,
+        ?int $ignoreId = null
     ): array {
         if (Schema::hasColumn($table, 'slug')) {
-            $data['slug'] = Str::slug($data['name']);
+            $base = Str::slug($data['name']) ?: 'item';
+            $data['slug'] = $base;
+            $suffix = 2;
+            while (\Illuminate\Support\Facades\DB::table($table)->where('slug', $data['slug'])
+                ->when($ignoreId, fn ($query) => $query->where('id', '<>', $ignoreId))->exists()) {
+                $data['slug'] = $base.'-'.$suffix++;
+            }
         }
 
         if (Schema::hasColumn($table, 'sort_order')) {

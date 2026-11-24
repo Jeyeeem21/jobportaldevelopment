@@ -12,12 +12,6 @@
 
     <div class="flex items-center gap-3">
         <x-portal-notifications />
-        @if (auth()->user()->employerProfile?->company)
-            <a href="{{ route('employer.jobs.create') }}" class="hidden min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-4 text-sm font-bold text-white shadow-lg sm:inline-flex">
-                <i data-lucide="plus" class="size-4"></i>
-                Post a Job
-            </a>
-        @endif
 
         <div x-data="{ open: false }" class="relative">
             <button @click="open = !open" class="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2 pr-3 shadow-sm">

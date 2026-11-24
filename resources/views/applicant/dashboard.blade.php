@@ -154,7 +154,7 @@
 
                 <div class="flex items-center justify-between">
                     <span class="text-slate-500">Address & location</span>
-                    <i data-lucide="{{ filled($profile?->address) && filled($profile?->city_id) ? 'circle-check' : 'circle' }}" class="size-5 {{ filled($profile?->address) && filled($profile?->city_id) ? 'text-emerald-500' : 'text-slate-300' }}"></i>
+                    <i data-lucide="{{ filled($profile?->address) ? 'circle-check' : 'circle' }}" class="size-5 {{ filled($profile?->address) ? 'text-emerald-500' : 'text-slate-300' }}"></i>
                 </div>
 
                 <div class="flex items-center justify-between">

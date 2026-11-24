@@ -134,7 +134,43 @@
         </section>
 
         <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <h2 class="font-display text-2xl font-extrabold">Professional Profile</h2>
+            <h2 class="font-display text-2xl font-extrabold">Other Information</h2>
+            <div class="mt-6 grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label for="date_of_birth" class="mb-2 block text-sm font-bold">Date of Birth</label>
+                    <input id="date_of_birth" name="date_of_birth" type="date" max="{{ today()->subDay()->toDateString() }}" value="{{ old('date_of_birth', $profile?->date_of_birth?->toDateString()) }}" data-birth-date class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4">
+                </div>
+                <div>
+                    <label for="age" class="mb-2 block text-sm font-bold">Age (calculated from birth date)</label>
+                    <input id="age" type="text" readonly value="{{ $profile?->age }}" data-age class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-100 px-4">
+                </div>
+                <div>
+                    <label for="gender" class="mb-2 block text-sm font-bold">Gender</label>
+                    <select id="gender" name="gender" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4">
+                        <option value="">Select gender</option>
+                        @foreach(['male', 'female', 'other', 'prefer_not_to_say'] as $value)
+                            <option value="{{ $value }}" @selected(old('gender', $profile?->gender) === $value)>{{ ucwords(str_replace('_', ' ', $value)) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="civil_status" class="mb-2 block text-sm font-bold">Civil Status</label>
+                    <select id="civil_status" name="civil_status" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4">
+                        <option value="">Select civil status</option>
+                        @foreach(['single', 'married', 'widowed', 'separated', 'divorced', 'prefer_not_to_say'] as $value)
+                            <option value="{{ $value }}" @selected(old('civil_status', $profile?->civil_status) === $value)>{{ ucwords(str_replace('_', ' ', $value)) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="nationality" class="mb-2 block text-sm font-bold">Nationality</label>
+                    <input id="nationality" name="nationality" maxlength="100" value="{{ old('nationality', $profile?->nationality) }}" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4">
+                </div>
+            </div>
+        </section>
+
+        <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <h2 class="font-display text-2xl font-extrabold">About</h2>
             <p class="mt-2 text-sm text-slate-500">Help employers understand your experience and career goals.</p>
 
             <div class="mt-7 space-y-5">
