@@ -61,6 +61,9 @@
                             <td class="px-4 py-5 text-sm text-slate-500">{{ $job->published_at?->format('M d, Y') ?? 'Not published' }}</td>
                             <td class="px-4 py-5 text-right">
                                 <a href="{{ route('employer.jobs.show', $job) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 hover:border-brand-300 hover:text-brand-600">View</a>
+                                @if($job->approval_status === 'rejected')
+                                    <x-delete-action :action="route('employer.jobs.destroy', $job)" message="Are you sure you want to delete this rejected job? Existing application history will be retained." />
+                                @endif
                             </td>
                         </tr>
                     @endforeach

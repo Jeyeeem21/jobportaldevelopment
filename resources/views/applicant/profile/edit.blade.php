@@ -170,7 +170,7 @@
         </section>
 
         <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <h2 class="font-display text-2xl font-extrabold">About</h2>
+            <h2 class="font-display text-2xl font-extrabold">About Myself</h2>
             <p class="mt-2 text-sm text-slate-500">Help employers understand your experience and career goals.</p>
 
             <div class="mt-7 space-y-5">

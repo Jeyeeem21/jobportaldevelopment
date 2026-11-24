@@ -143,4 +143,87 @@ class ApplicationMessagingTest extends TestCase
         $this->post(route('messages.store', $this->application), ['body' => 'Suspended'])->assertForbidden();
         $this->assertSame(1, $this->application->messages()->count());
     }
+
+    public function test_all_application_status_filters_and_role_scoped_delete_actions(): void
+    {
+        foreach (['submitted', 'under_review', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'] as $status) {
+            $this->application->update(['status' => $status]);
+            $this->actingAs($this->applicant)->get('/applicant/applications?status='.$status)->assertOk()->assertSee('Messaging Developer');
+            $this->actingAs($this->employer)->get('/employer/applicants?status='.$status)->assertOk()->assertSee('Messaging Developer');
+            $this->actingAs($this->admin)->get('/admin/applications?status='.$status)->assertOk()->assertSee('Messaging Developer');
+        }
+        $other = $this->makeUser('applicant', '-outsider');
+        $this->actingAs($other)->delete(route('applicant.applications.destroy', $this->application))->assertForbidden();
+        $this->actingAs($this->employer)->delete(route('employer.applicants.destroy', $this->application))->assertUnprocessable();
+        $this->application->update(['status' => 'rejected']);
+        $this->actingAs($this->applicant)->delete(route('applicant.applications.destroy', $this->application))->assertRedirect();
+        $this->get('/applicant/applications')->assertOk()->assertDontSee('Messaging Developer');
+        $this->actingAs($this->employer)->get('/employer/applicants')->assertOk()->assertSee('Messaging Developer')->assertSee('data-confirm-delete', false);
+        $this->delete(route('employer.applicants.destroy', $this->application))->assertRedirect();
+        $this->get('/employer/applicants')->assertOk()->assertViewHas('applications', fn ($applications) => $applications->isEmpty());
+        $this->actingAs($this->admin)->get('/admin/applications')->assertOk()->assertSee('Messaging Developer');
+        $this->assertDatabaseHas('job_applications', ['id' => $this->application->id, 'status' => 'rejected', 'deleted_at' => null]);
+    }
+
+    public function test_rejected_job_deletion_retains_application_history(): void
+    {
+        $job = $this->application->job;
+        $this->actingAs($this->employer)->delete(route('employer.jobs.destroy', $job))->assertUnprocessable();
+        $job->update(['approval_status' => 'rejected']);
+        $this->get('/employer/jobs?approval_status=rejected')->assertOk()->assertSee('data-confirm-delete', false);
+        $this->delete(route('employer.jobs.destroy', $job))->assertRedirect();
+        $this->assertSoftDeleted($job);
+        $this->actingAs($this->applicant)->get(route('applicant.applications.show', $this->application))->assertOk()->assertSee('Messaging Developer');
+        $this->actingAs($this->admin)->get(route('admin.applications.show', $this->application))->assertOk()->assertSee('Messaging Developer');
+        $job->refresh()->restore();
+        $this->delete(route('admin.jobs.destroy', $job))->assertRedirect();
+        $this->assertSoftDeleted($job);
+        $company = $job->company;
+        $this->delete(route('admin.companies.destroy', $company))->assertUnprocessable();
+        $company->update(['verification_status' => 'rejected']);
+        $this->delete(route('admin.companies.destroy', $company))->assertRedirect();
+        $this->assertSoftDeleted($company);
+    }
+
+    public function test_admin_can_only_change_status_and_can_delete_other_users(): void
+    {
+        $this->actingAs($this->admin)->put(route('admin.users.update', $this->applicant), [
+            'status' => 'suspended', 'role' => 'admin', 'first_name' => 'Changed',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('applicant', $this->applicant->fresh()->role);
+        $this->assertSame('Messaging', $this->applicant->fresh()->first_name);
+        $this->assertSame('suspended', $this->applicant->fresh()->status);
+        $this->get(route('admin.users.show', $this->applicant))->assertOk()->assertDontSee('name="role"', false);
+        $this->delete(route('admin.users.destroy', $this->admin))->assertUnprocessable();
+        $this->delete(route('admin.users.destroy', $this->applicant))->assertRedirect();
+        $this->assertSoftDeleted($this->applicant);
+        $this->get('/admin/applications')->assertOk()->assertSee('Messaging Applicant');
+        $this->get(route('admin.users.show', $this->applicant))->assertNotFound();
+    }
+
+    public function test_find_jobs_retains_applicant_shell_and_recommendations_paginate(): void
+    {
+        $skill = \App\Models\Skill::create(['name' => 'Shared Skill', 'slug' => 'shared-skill', 'is_active' => true]);
+        $this->applicant->applicantSkills()->create(['skill_id' => $skill->id, 'proficiency_level' => 'beginner']);
+        $job = $this->application->job;
+        $job->jobSkills()->create(['skill_id' => $skill->id, 'is_required' => true, 'weight' => 3]);
+        foreach (range(2, 14) as $number) {
+            $copy = $job->replicate();
+            $copy->title = 'Opportunity '.$number;
+            $copy->slug = 'opportunity-'.$number;
+            $copy->reference_no = 'OPPORTUNITY-'.$number;
+            $copy->save();
+            $copy->jobSkills()->create(['skill_id' => $skill->id, 'is_required' => true, 'weight' => 3]);
+        }
+        $this->actingAs($this->applicant)->get('/applicant/jobs')->assertOk()->assertSee('Applicant Portal')->assertViewHas('jobs', fn ($jobs) => $jobs->total() === 14 && $jobs->count() === 12);
+        $this->get('/applicant/jobs?keyword=NotMatchingAnyJob')->assertOk()->assertSee('No jobs found')->assertSee('Applicant Portal');
+        $this->get('/applicant/recommended-jobs')->assertOk()->assertViewHas('recommendedJobs', fn ($jobs) => $jobs->total() === 14 && $jobs->count() === 12);
+        $this->get('/applicant/recommended-jobs?page=2')->assertOk()->assertViewHas('recommendedJobs', fn ($jobs) => $jobs->count() === 2);
+        if (getenv('PORTAL_AUDIT_EXPORT')) {
+            foreach (['find-jobs' => '/applicant/jobs', 'applicant-applications' => '/applicant/applications'] as $name => $url) {
+                $html = $this->get($url)->assertOk()->getContent();
+                file_put_contents(storage_path('app/audit-preview/'.$name.'.html'), str_replace('http://localhost/build/', '/build/', $html));
+            }
+        }
+    }
 }

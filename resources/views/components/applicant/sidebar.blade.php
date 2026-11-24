@@ -36,7 +36,7 @@
         @php
             $items = [
                 ['route' => 'applicant.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-                ['route' => 'jobs.index', 'icon' => 'search', 'label' => 'Find Job'],
+                ['route' => 'applicant.jobs.index', 'icon' => 'search', 'label' => 'Find Job'],
                 ['route' => 'applicant.profile.edit', 'icon' => 'user-round', 'label' => 'Profile'],
                 ['route' => 'applicant.resumes.index', 'icon' => 'file-user', 'label' => 'My Resume'],
                 ['route' => 'applicant.skills.index', 'icon' => 'sparkles', 'label' => 'My Skills'],

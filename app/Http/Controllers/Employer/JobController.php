@@ -171,7 +171,7 @@ class JobController extends Controller
         $this->authorizeJob($request, $job);
 
         abort_if(
-            $job->applications()->exists(),
+            $job->applications()->exists() && $job->approval_status !== 'rejected',
             422,
             'This job cannot be deleted because it already has applications.'
         );

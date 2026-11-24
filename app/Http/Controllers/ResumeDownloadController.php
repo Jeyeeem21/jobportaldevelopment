@@ -16,6 +16,53 @@ class ResumeDownloadController extends Controller
         return $this->download($resume);
     }
 
+    public function view(Request $request, Resume $resume)
+    {
+        abort_unless((int) $resume->user_id === (int) $request->user()->id, 403);
+        $disk = $this->disk($resume);
+        $extension = strtolower(pathinfo($resume->file_name ?: $resume->file_path, PATHINFO_EXTENSION));
+        $paragraphs = [];
+        if ($extension === 'docx') {
+            $zip = new \ZipArchive();
+            if ($zip->open($disk->path($resume->file_path)) === true) {
+                $stat = $zip->statName('word/document.xml');
+                if ($stat && $stat['size'] <= 10 * 1024 * 1024) {
+                    $xml = $zip->getFromName('word/document.xml');
+                    $document = new \DOMDocument();
+                    if (@$document->loadXML($xml, LIBXML_NONET)) {
+                        $xpath = new \DOMXPath($document);
+                        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+                        foreach ($xpath->query('//w:body//w:p') as $paragraph) {
+                            $text = '';
+                            foreach ($xpath->query('.//w:t|.//w:tab|.//w:br', $paragraph) as $part) {
+                                $text .= $part->localName === 't' ? $part->textContent : ' ';
+                            }
+                            if (trim($text) !== '') $paragraphs[] = $text;
+                        }
+                    }
+                }
+                $zip->close();
+            }
+        }
+        return view('applicant.resumes.view', compact('resume', 'extension', 'paragraphs'));
+    }
+
+    public function preview(Request $request, Resume $resume): StreamedResponse
+    {
+        abort_unless((int) $resume->user_id === (int) $request->user()->id, 403);
+        abort_unless(strtolower(pathinfo($resume->file_name ?: $resume->file_path, PATHINFO_EXTENSION)) === 'pdf', 415);
+        return $this->disk($resume)->response($resume->file_path, $resume->file_name, [
+            'Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
+    }
+
+    private function disk(Resume $resume)
+    {
+        $disk = Storage::disk('local')->exists($resume->file_path) ? Storage::disk('local') : Storage::disk('public');
+        abort_unless($disk->exists($resume->file_path), 404);
+        return $disk;
+    }
+
     public function application(Request $request, JobApplication $application): StreamedResponse
     {
         $application->loadMissing('resume', 'job');

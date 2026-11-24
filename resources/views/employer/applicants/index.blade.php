@@ -84,6 +84,9 @@
                                     class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">
                                     View
                                 </a>
+                                @if($application->status === 'rejected')
+                                    <x-delete-action :action="route('employer.applicants.destroy', $application)" message="Are you sure you want to remove this rejected application from your list? Applicant and Admin records will be retained." />
+                                @endif
                             </td>
                         </tr>
                     @endforeach

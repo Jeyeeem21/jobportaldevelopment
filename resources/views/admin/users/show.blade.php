@@ -16,8 +16,7 @@
 <form action="{{ route('admin.users.update',$user) }}" method="POST" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">@csrf @method('PUT')
 <h2 class="font-display text-xl font-extrabold">Update Account</h2>
 <div class="mt-5 space-y-4">
-<label for="account_role" class="block text-sm font-bold">Role</label>
-<select id="account_role" name="role" class="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">@foreach(['admin','employer','applicant'] as $role)<option value="{{ $role }}" @selected(old('role', $user->role)===$role)>{{ ucfirst($role) }}</option>@endforeach</select>
+<p class="text-sm text-slate-500">Role: <strong>{{ ucfirst($user->role) }}</strong></p>
 <label for="account_status" class="block text-sm font-bold">Status</label>
 <select id="account_status" name="status" class="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">@foreach(['active','inactive','suspended'] as $status)<option value="{{ $status }}" @selected(old('status', $user->status)===$status)>{{ ucfirst($status) }}</option>@endforeach</select>
 <button class="min-h-12 w-full rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 text-sm font-bold text-white">Save Changes</button>

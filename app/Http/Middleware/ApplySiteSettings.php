@@ -11,7 +11,7 @@ class ApplySiteSettings
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_if($request->user() && $request->user()->status !== 'active' && ! $request->routeIs('logout'), 403, 'Your account is not active. Please contact support.');
+        abort_if($request->user() && ($request->user()->status !== 'active' || $request->user()->trashed()) && ! $request->routeIs('logout'), 403, 'Your account is not active. Please contact support.');
         /*
         |--------------------------------------------------------------------------
         | Force HTTPS

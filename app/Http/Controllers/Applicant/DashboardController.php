@@ -18,11 +18,13 @@ class DashboardController extends Controller
         ]);
 
         $applicationStats = $user->applications()
+            ->whereNull('applicant_deleted_at')
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
         $recentApplications = $user->applications()
+            ->whereNull('applicant_deleted_at')
             ->with([
                 'job.company',
                 'job.jobType',

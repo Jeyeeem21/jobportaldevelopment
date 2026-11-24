@@ -1,5 +1,6 @@
 import './bootstrap';
 import './portal-interactions';
+import './seminar-form';
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 

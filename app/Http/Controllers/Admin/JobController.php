@@ -49,6 +49,14 @@ class JobController extends Controller
         return view('admin.jobs.show', compact('job'));
     }
 
+    public function destroy(Job $job): RedirectResponse
+    {
+        abort_unless($job->approval_status === 'rejected', 422, 'Only rejected jobs can be deleted here.');
+        $job->delete();
+        AdminActivity::log('job.deleted', $job, 'Deleted rejected job: '.$job->title);
+        return redirect()->route('admin.jobs.index')->with('success', 'Rejected job deleted.');
+    }
+
     public function updateApproval(Request $request, Job $job): RedirectResponse
     {
         $data = $request->validate([

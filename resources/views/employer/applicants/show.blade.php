@@ -118,6 +118,9 @@
                         <textarea name="interview_location" :disabled="mode !== 'face_to_face'" :required="status === 'interview' && mode === 'face_to_face'" class="mt-2 w-full rounded-xl border border-slate-200 p-3">{{ old('interview_location', $application->interview_location) }}</textarea>
                     </label>
                 </fieldset>
+                <label x-show="status === 'interview'" class="block text-sm font-bold">Interview Details for Applicant
+                    <textarea name="interview_notes" :disabled="status !== 'interview'" rows="3" maxlength="5000" placeholder="What to prepare, who to meet, and other instructions" class="mt-2 w-full rounded-xl border border-slate-200 p-3">{{ old('interview_notes', $application->interview_notes) }}</textarea>
+                </label>
                 <textarea name="remarks" rows="3" placeholder="Status remarks..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm">{{ old('remarks') }}</textarea>
                 <textarea name="employer_notes" rows="4" placeholder="Private employer notes..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm">{{ old('employer_notes', $application->employer_notes) }}</textarea>
                 <textarea name="rejection_reason" rows="3" placeholder="Required when rejected" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm">{{ old('rejection_reason', $application->rejection_reason) }}</textarea>

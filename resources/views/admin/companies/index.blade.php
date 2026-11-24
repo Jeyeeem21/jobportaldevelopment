@@ -44,6 +44,7 @@
                                 <td class="px-4 py-5 text-right">
                                     <a href="{{ route('admin.companies.show', $company) }}"
                                         class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">View</a>
+                                    @if($company->verification_status === 'rejected')<x-delete-action :action="route('admin.companies.destroy', $company)" />@endif
                                 </td>
                             </tr>
                         @endforeach

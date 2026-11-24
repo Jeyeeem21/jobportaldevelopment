@@ -116,31 +116,8 @@
             @endif
         </div>
 
-        <aside class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 class="font-display text-xl font-extrabold">Speaker</h2>
-
-            <div class="mt-5 flex items-center gap-4">
-                <span class="grid size-16 place-items-center overflow-hidden rounded-2xl bg-brand-50 font-display text-xl font-extrabold text-brand-700">
-                    @if ($seminar->speaker_photo)
-                        <img
-                            src="{{ asset('storage/'.$seminar->speaker_photo) }}"
-                            class="h-full w-full object-cover"
-                        >
-                    @else
-                        {{ strtoupper(substr($seminar->speaker_name, 0, 1)) }}
-                    @endif
-                </span>
-
-                <div>
-                    <strong>{{ $seminar->speaker_name }}</strong>
-                    <p class="mt-1 text-sm text-slate-500">
-                        {{ $seminar->speaker_title }}
-                    </p>
-                    <p class="text-sm text-slate-500">
-                        {{ $seminar->speaker_company }}
-                    </p>
-                </div>
-            </div>
+        <aside class="h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <x-seminar-speakers :seminar="$seminar" />
         </aside>
     </div>
 </section>

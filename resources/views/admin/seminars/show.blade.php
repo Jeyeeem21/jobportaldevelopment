@@ -4,6 +4,7 @@
 @section('page_title', 'Seminar Management')
 
 @section('content')
+
 <div x-data="{ publicPreviewOpen: false }">
 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <a
@@ -29,16 +30,11 @@
             Public Page
         </button>
 
-        @if (! $seminar->creator?->isEmployer())
             <a href="{{ route('admin.seminars.edit', $seminar) }}"
                 class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-4 text-sm font-bold text-white">
                 Edit Seminar
             </a>
-        @else
-            <span class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-bold text-slate-500">
-                <i data-lucide="lock" class="size-4"></i> Employer-created · Read only
-            </span>
-        @endif
+
         <a
             href="{{ route('admin.seminars.certificates.edit', $seminar) }}"
             class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700"
@@ -75,9 +71,13 @@
         </h2>
 
         <p class="mt-2 text-sm text-slate-500">
-            {{ $seminar->speaker_name }} · {{ $seminar->platform }}
+            {{ $seminar->speaker_names }} · {{ $seminar->platform }}
         </p>
     </div>
+</section>
+
+<section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+    <x-seminar-speakers :seminar="$seminar" :wide="true" />
 </section>
 
 <section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

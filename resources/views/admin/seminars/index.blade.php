@@ -85,7 +85,7 @@
 
                             <td class="px-4 py-5">
                                 <strong class="block text-sm font-semibold text-slate-700">
-                                    {{ $seminar->speaker_name }}
+                                    {{ $seminar->speaker_names }}
                                 </strong>
                                 @if ($seminar->speaker_company)
                                     <small class="text-xs text-slate-500">
@@ -134,18 +134,12 @@
                                         Manage
                                     </a>
 
-                                    @if (! $seminar->creator?->isEmployer())
                                         <a href="{{ route('admin.seminars.edit', $seminar) }}"
                                             title="Edit Seminar"
                                             class="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600">
                                             <i data-lucide="pencil" class="size-4"></i>
                                         </a>
-                                    @else
-                                        <span title="Employer-created seminar (read only)"
-                                            class="grid size-10 place-items-center rounded-xl bg-slate-100 text-slate-400">
-                                            <i data-lucide="lock" class="size-4"></i>
-                                        </span>
-                                    @endif
+
                                 </div>
                             </td>
                         </tr>

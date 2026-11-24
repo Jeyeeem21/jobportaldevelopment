@@ -9,5 +9,6 @@
         @else
             <p class="whitespace-pre-line">{{ $application->interview_location }}</p>
         @endif
+        @if($application->interview_notes)<p class="whitespace-pre-line">{{ $application->interview_notes }}</p>@endif
     </div>
 @endif

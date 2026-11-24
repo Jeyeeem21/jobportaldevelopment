@@ -208,10 +208,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
             Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
             Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+            Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
             Route::get('/companies', [AdminCompanyController::class, 'index'])->name('companies.index');
             Route::get('/companies/{company}', [AdminCompanyController::class, 'show'])->name('companies.show');
             Route::patch('/companies/{company}/status', [AdminCompanyController::class, 'updateStatus'])->name('companies.status');
+            Route::delete('/companies/{company}', [AdminCompanyController::class, 'destroy'])->name('companies.destroy');
 
             Route::post(
                 'companies/quick-store',
@@ -248,6 +250,7 @@ Route::middleware('auth')->group(function () {
             )->name('jobs.approval');
 
             Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
+            Route::delete('/jobs/{job}', [AdminJobController::class, 'destroy'])->name('jobs.destroy');
             Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
 
             Route::get('/settings/{group}', [AdminSettingController::class, 'edit'])->name('settings.edit');
@@ -311,6 +314,7 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/applicants', [ApplicantController::class, 'index'])
                 ->name('applicants.index');
+            Route::delete('/applicants/{application}', [ApplicantController::class, 'destroy'])->name('applicants.destroy');
             Route::get('/applicants/{application}', [ApplicantController::class, 'show'])
                 ->name('applicants.show');
             Route::patch('/applicants/{application}/status', [ApplicantController::class, 'updateStatus'])
@@ -350,6 +354,8 @@ Route::middleware('auth')->group(function () {
                 ->name('resumes.store');
             Route::get('/resumes/{resume}/download', [ResumeDownloadController::class, 'own'])
                 ->name('resumes.download');
+            Route::get('/resumes/{resume}/view', [ResumeDownloadController::class, 'view'])->name('resumes.view');
+            Route::get('/resumes/{resume}/preview', [ResumeDownloadController::class, 'preview'])->name('resumes.preview');
             Route::patch('/resumes/{resume}/default', [ResumeController::class, 'setDefault'])
                 ->name('resumes.default');
             Route::delete('/resumes/{resume}', [ResumeController::class, 'destroy'])
@@ -359,6 +365,7 @@ Route::middleware('auth')->group(function () {
                 ->name('applications.index');
             Route::get('/applications/{application}', [ApplicationController::class, 'show'])
                 ->name('applications.show');
+            Route::delete('/applications/{application}', [ApplicationController::class, 'destroy'])->name('applications.destroy');
 
             Route::get('/saved-jobs', [SavedJobController::class, 'index'])
                 ->name('saved-jobs.index');

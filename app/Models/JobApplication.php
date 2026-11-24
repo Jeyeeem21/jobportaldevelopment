@@ -33,6 +33,7 @@ class JobApplication extends Model
     'interview_mode',
     'interview_location',
     'interview_meeting_link',
+    'interview_notes',
 ];
 
     protected function casts(): array
@@ -52,12 +53,12 @@ class JobApplication extends Model
 
     public function job(): BelongsTo
     {
-        return $this->belongsTo(Job::class);
+        return $this->belongsTo(Job::class)->withTrashed();
     }
 
     public function applicant(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'applicant_id');
+        return $this->belongsTo(User::class, 'applicant_id')->withTrashed();
     }
 
     public function resume(): BelongsTo

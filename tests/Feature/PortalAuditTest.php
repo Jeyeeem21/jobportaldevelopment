@@ -225,7 +225,7 @@ class PortalAuditTest extends TestCase
         $this->get('/applicant/recommended-jobs')->assertOk()->assertSee('Audit Developer');
         $this->get('/jobs')->assertOk()->assertSee('Recommended Jobs For You');
         $this->assertLessThan(15, \App\Models\JobMatchScore::where('job_id', $job->id)->firstOrFail()->match_score);
-        $this->get('/applicant/dashboard')->assertOk()->assertSee('href="'.route('jobs.index').'"', false);
+        $this->get('/applicant/dashboard')->assertOk()->assertSee('href="'.route('applicant.jobs.index').'"', false);
         foreach (['/applicant/applications', '/applicant/applications/'.$application->id, '/applicant/applications/'.$application->id.'/success', '/applicant/skills', '/applicant/recommended-jobs'] as $url) $this->get($url)->assertOk();
         $this->get('/applicant/resumes/'.$resume->id.'/download')->assertOk();
         $this->actingAs($employer);
@@ -235,6 +235,7 @@ class PortalAuditTest extends TestCase
         $this->patch('/employer/applicants/'.$application->id.'/status', [
             'status' => 'interview', 'interview_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
             'interview_mode' => 'online', 'interview_meeting_link' => 'https://example.test/meeting',
+            'interview_notes' => 'Bring your portfolio and prepare a short introduction.',
         ])->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame('online', $application->fresh()->interview_mode);
         $this->exportPreview('/employer/applicants/'.$application->id, 'employer-applicant');
@@ -242,7 +243,7 @@ class PortalAuditTest extends TestCase
         $this->actingAs($applicant)->get('/applicant/applications?status=interview')->assertOk()->assertSee('Audit Developer');
         $this->actingAs($employer);
         \Illuminate\Support\Facades\Mail::assertQueued(\App\Mail\ApplicantInterviewScheduledMail::class);
-        $this->actingAs($applicant)->get('/applicant/applications/'.$application->id)->assertOk()->assertSee('Join interview');
+        $this->actingAs($applicant)->get('/applicant/applications/'.$application->id)->assertOk()->assertSee('Join interview')->assertSee('Bring your portfolio');
         $this->actingAs($employer)->patch('/employer/applicants/'.$application->id.'/status', [
             'status' => 'interview', 'interview_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'interview_mode' => 'face_to_face', 'interview_location' => 'Office interview address',
@@ -537,5 +538,65 @@ class PortalAuditTest extends TestCase
         $this->assertSame(2, \App\Models\Job::count());
         $this->actingAs($employer)->delete('/employer/jobs/'.$job->id)->assertRedirect();
         $this->get(route('jobs.show', $job))->assertNotFound();
+    }
+
+    public function test_resume_view_is_separate_from_download_and_private(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $applicant = $this->user('applicant');
+        $resume = $applicant->resumes()->create(['title' => 'View resume', 'file_name' => 'resume.pdf', 'file_path' => 'resume.pdf']);
+        \Illuminate\Support\Facades\Storage::disk('local')->put('resume.pdf', '%PDF-1.4 test');
+        $this->actingAs($applicant)->get(route('applicant.resumes.view', $resume))->assertOk()->assertSee('Resume preview');
+        $preview = $this->get(route('applicant.resumes.preview', $resume))->assertOk();
+        $this->assertStringStartsWith('inline;', $preview->headers->get('Content-Disposition'));
+        $download = $this->get(route('applicant.resumes.download', $resume))->assertOk();
+        $this->assertStringStartsWith('attachment;', $download->headers->get('Content-Disposition'));
+        $docx = $applicant->resumes()->create(['title' => 'Document resume', 'file_name' => 'resume.docx', 'file_path' => 'resume.docx']);
+        $zip = new \ZipArchive();
+        $zip->open(\Illuminate\Support\Facades\Storage::disk('local')->path('resume.docx'), \ZipArchive::CREATE);
+        $zip->addFromString('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Applicant Resume Skills</w:t></w:r></w:p></w:body></w:document>');
+        $zip->close();
+        $this->get(route('applicant.resumes.view', $docx))->assertOk()->assertSee('Applicant Resume Skills');
+        $this->exportPreview(route('applicant.resumes.view', $docx), 'resume-preview');
+        $this->actingAs($this->user('employer'))->get(route('applicant.resumes.view', $docx))->assertForbidden();
+        $this->get(route('applicant.resumes.preview', $resume))->assertForbidden();
+    }
+
+    public function test_seminar_speakers_can_be_added_edited_and_removed(): void
+    {
+        $this->actingAs($this->user('admin'));
+        $data = [
+            'title' => 'Multiple Speaker Seminar', 'speaker_name' => 'Primary Speaker', 'description' => 'Seminar description',
+            'seminar_date' => today()->addDays(10)->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00',
+            'timezone' => 'Asia/Manila', 'platform' => 'Zoom', 'meeting_link' => 'https://example.test/seminar',
+            'status' => 'published', 'is_free' => 1,
+            'additional_speakers' => [
+                ['name' => 'Second Speaker', 'title' => 'Trainer', 'company' => 'Training Company'],
+                ['name' => 'Third Speaker', 'title' => 'Mentor', 'company' => 'Mentoring Company'],
+            ],
+        ];
+        $this->post('/admin/seminars', $data)->assertSessionHasNoErrors()->assertRedirect();
+        $seminar = \App\Models\Seminar::where('title', $data['title'])->firstOrFail();
+        $this->assertCount(2, $seminar->additional_speakers);
+        $this->assertSame('Primary Speaker, Second Speaker, Third Speaker', $seminar->speaker_names);
+        $this->get(route('seminars.show', $seminar))->assertOk()->assertSee('Second Speaker')->assertSee('Third Speaker')->assertSee('3 speakers');
+        $this->get(route('admin.seminars.edit', $seminar))->assertOk()->assertSee('Add Speaker');
+        $this->exportPreview(route('admin.seminars.edit', $seminar), 'seminar-edit');
+        $this->exportPreview(route('seminars.show', $seminar), 'seminar-public');
+        $this->exportPreview(route('admin.seminars.show', $seminar), 'seminar-details');
+        $data['additional_speakers'][0]['name'] = 'Updated Speaker';
+        $this->put(route('admin.seminars.update', $seminar), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->get(route('seminars.show', $seminar))->assertOk()->assertSee('Updated Speaker')->assertDontSee('Second Speaker');
+        $data['additional_speakers'] = [4 => $data['additional_speakers'][1]];
+        $this->put(route('admin.seminars.update', $seminar), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Third Speaker', $seminar->fresh()->additional_speakers[0]['name']);
+        $this->get(route('admin.seminars.show', $seminar))->assertOk()->assertSee('Third Speaker')->assertDontSee('Updated Speaker');
+        unset($data['additional_speakers']);
+        $this->put(route('admin.seminars.update', $seminar), $data)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame([], $seminar->fresh()->additional_speakers);
+        $this->get(route('seminars.show', $seminar))->assertOk()->assertSee('1 speaker');
+        $this->put(route('admin.seminars.update', $seminar), array_replace($data, ['additional_speakers' => [['name' => '']]]))->assertSessionHasErrors('additional_speakers.0.name');
+        $this->put(route('admin.seminars.update', $seminar), array_replace($data, ['additional_speakers' => array_fill(0, 11, ['name' => 'Too many'])]))->assertSessionHasErrors('additional_speakers');
+        $this->put(route('admin.seminars.update', $seminar), array_replace($data, ['timezone' => 'Invalid Timezone']))->assertSessionHasErrors('timezone');
     }
 }

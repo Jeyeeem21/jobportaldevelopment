@@ -21,6 +21,7 @@ class DashboardController extends Controller
 
         $applicationsQuery = $company
             ? JobApplication::query()
+                ->whereNull('employer_deleted_at')
                 ->whereHas('job', fn ($query) => $query->where('company_id', $company->id))
             : null;
 

@@ -1,4 +1,5 @@
-@extends('layouts.public')
+@extends(request()->routeIs('applicant.jobs.index') ? 'layouts.applicant' : 'layouts.public')
+@section('page_title', 'Find Job')
 
 @section('title', $pageTitle . ' — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', $pageDescription)

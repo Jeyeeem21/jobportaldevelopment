@@ -34,6 +34,7 @@ class SeminarController extends Controller
                     $subQuery
                         ->where('title', 'like', "%{$keyword}%")
                         ->orWhere('speaker_name', 'like', "%{$keyword}%")
+                        ->orWhere('additional_speakers', 'like', "%{$keyword}%")
                         ->orWhere('platform', 'like', "%{$keyword}%");
                 });
             })
@@ -223,7 +224,7 @@ class SeminarController extends Controller
         $sheet->fromArray([
             [$seminar->title],
             ['Date', optional($seminar->seminar_date)->format('M d, Y')],
-            ['Speaker', $seminar->speaker_name],
+            ['Speakers', $seminar->speaker_names],
             [],
             ['No.', 'Applicant', 'Email', 'Registration No.', 'Status', 'Signature'],
         ], null, 'A1');
@@ -272,11 +273,7 @@ class SeminarController extends Controller
     {
         $seminar->loadMissing('creator');
 
-        abort_if(
-            $seminar->creator?->isEmployer(),
-            403,
-            'Employer-created seminars are read-only for administrators.'
-        );
+        // Administrators manage seminar details and speakers regardless of creator.
     }
 
     private function prepareData(
@@ -287,6 +284,7 @@ class SeminarController extends Controller
             'cover_image',
             'speaker_photo',
         ]);
+        $data['additional_speakers'] = array_values($request->validated('additional_speakers', []) ?? []);
 
         if ($request->boolean('is_free')) {
             $data['registration_fee'] = 0;

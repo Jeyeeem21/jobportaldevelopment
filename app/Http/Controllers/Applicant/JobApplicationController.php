@@ -40,6 +40,7 @@ class JobApplicationController extends Controller
             ->first();
 
         if ($existingApplication) {
+            $existingApplication->forceFill(['applicant_deleted_at' => null])->save();
             return redirect()
                 ->route('applicant.applications.show', $existingApplication)
                 ->with('info', 'You have already applied for this job.');
@@ -88,6 +89,7 @@ class JobApplicationController extends Controller
         ->first();
 
         if ($existingApplication) {
+            $existingApplication->forceFill(['applicant_deleted_at' => null])->save();
             return redirect()
                 ->route('applicant.applications.show', $existingApplication)
                 ->with('info', 'You have already applied for this job.');

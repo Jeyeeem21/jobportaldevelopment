@@ -23,7 +23,7 @@
     <div style="margin:26px 0;padding:22px;border-radius:18px;background:#f8fafc;">
         <p><strong>Registration No.:</strong> {{ $registration->registration_no }}</p>
         <p><strong>Seminar:</strong> {{ $registration->seminar?->title }}</p>
-        <p><strong>Speaker:</strong> {{ $registration->seminar?->speaker_name }}</p>
+        <p><strong>Speakers:</strong> {{ $registration->seminar?->speaker_names }}</p>
         <p><strong>Date:</strong> {{ $registration->seminar?->seminar_date?->format('M d, Y') }}</p>
         <p><strong>Time:</strong> {{ $registration->seminar?->start_time }} – {{ $registration->seminar?->end_time }}</p>
         <p><strong>Platform:</strong> {{ $registration->seminar?->platform }}</p>
