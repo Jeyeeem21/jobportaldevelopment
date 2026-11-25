@@ -1,5 +1,4 @@
 <?php
-
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Applicant\JobController as ApplicantJobController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
