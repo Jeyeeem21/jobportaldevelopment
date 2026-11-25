@@ -56,6 +56,7 @@ class GoogleAuthController extends Controller
              * First try the linked Google account.
              */
             $user = User::query()
+                ->withTrashed()
                 ->where('google_id', $googleId)
                 ->first();
 
@@ -65,6 +66,7 @@ class GoogleAuthController extends Controller
              */
             if (! $user) {
                 $user = User::query()
+                    ->withTrashed()
                     ->whereRaw('LOWER(email) = ?', [$email])
                     ->first();
             }
@@ -73,6 +75,9 @@ class GoogleAuthController extends Controller
              * Existing Admin/Employer accounts must NEVER be converted to
              * Applicant just because the same Google email was used.
              */
+            if ($user?->trashed()) {
+                throw ValidationException::withMessages(['google' => 'This account has been deleted. Please contact support.']);
+            }
             if ($user && $user->role !== 'applicant') {
                 throw ValidationException::withMessages(['google' => 'Google sign-in is available for Applicant accounts only.']);
             }
@@ -158,6 +163,7 @@ class GoogleAuthController extends Controller
         }
 
         Auth::login($user, true);
+        $user->forceFill(['last_login_at' => now()])->save();
 
         request()->session()->regenerate();
 

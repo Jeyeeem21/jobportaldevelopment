@@ -8,7 +8,7 @@
     @endif
 
     <div class="flex items-start justify-between gap-4">
-        <div class="flex items-center gap-4">
+        <div class="flex min-w-0 flex-1 items-center gap-3">
             <div class="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                 @if ($job->company?->logo)
                     <img
@@ -36,15 +36,16 @@
 
         @auth
             @if (auth()->user()->isApplicant())
-                <form action="{{ route('applicant.saved-jobs.store', $job) }}" method="POST">
+                <form action="{{ route('applicant.saved-jobs.store', $job) }}" method="POST" data-save-job data-job-id="{{ $job->id }}" class="shrink-0">
                     @csrf
                     <button
                         type="submit"
-                        class="grid size-10 shrink-0 place-items-center rounded-xl text-slate-400 transition hover:bg-brand-50 hover:text-brand-600"
-                        aria-label="Save job"
-                        title="Save job"
+                        class="grid size-10 shrink-0 place-items-center rounded-xl transition {{ ($isSaved ?? false) ? 'bg-brand-100 text-brand-700' : 'text-slate-400 hover:bg-brand-50 hover:text-brand-600' }}"
+                        aria-label="{{ ($isSaved ?? false) ? 'Job saved' : 'Save job' }}"
+                        aria-pressed="{{ ($isSaved ?? false) ? 'true' : 'false' }}"
+                        title="{{ ($isSaved ?? false) ? 'Job saved' : 'Save job' }}"
                     >
-                        <i data-lucide="bookmark" class="size-5"></i>
+                        <i data-lucide="bookmark" class="size-5 {{ ($isSaved ?? false) ? 'fill-current' : '' }}"></i>
                     </button>
                 </form>
             @endif

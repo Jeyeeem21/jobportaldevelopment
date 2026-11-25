@@ -1,4 +1,5 @@
 <aside
+    data-portal-role="employer"
     class="fixed inset-y-0 left-0 z-50 flex w-[280px] -translate-x-full flex-col bg-navy-950 text-white shadow-2xl transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
 >
@@ -38,6 +39,7 @@
                 ['route' => 'employer.company.edit', 'pattern' => 'employer.company.*', 'icon' => 'building-2', 'label' => 'Company Profile'],
                 ['route' => 'employer.jobs.index', 'pattern' => 'employer.jobs.*', 'icon' => 'briefcase-business', 'label' => 'Job Posts'],
                 ['route' => 'employer.applicants.index', 'pattern' => 'employer.applicants.*', 'icon' => 'users-round', 'label' => 'Applicants'],
+                ['route' => 'messages.index', 'pattern' => 'messages.*', 'icon' => 'messages-square', 'label' => 'Messages'],
                 ['route' => 'employer.talents.index', 'pattern' => 'employer.talents.*', 'icon' => 'search', 'label' => 'Talent Search'],
                 ['route' => 'employer.profile.edit', 'pattern' => 'employer.profile.*', 'icon' => 'user-round', 'label' => 'My Profile'],
                 ['route' => 'employer.settings.edit', 'pattern' => 'employer.settings.*', 'icon' => 'settings', 'label' => 'Account Settings'],

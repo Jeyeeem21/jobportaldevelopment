@@ -38,6 +38,14 @@ class CompanyController extends Controller
         return view('admin.companies.show', compact('company'));
     }
 
+    public function destroy(Company $company): RedirectResponse
+    {
+        abort_unless($company->verification_status === 'rejected', 422, 'Only rejected companies can be deleted here.');
+        $company->delete();
+        AdminActivity::log('company.deleted', $company, 'Deleted rejected company: '.$company->name);
+        return redirect()->route('admin.companies.index')->with('success', 'Rejected company deleted.');
+    }
+
     public function updateStatus(Request $request, Company $company): RedirectResponse
     {
         $data = $request->validate([

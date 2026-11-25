@@ -66,6 +66,7 @@
                                     View
                                     <i data-lucide="arrow-right" class="size-4"></i>
                                 </a>
+                                <x-delete-action :action="route('applicant.applications.destroy', $application)" message="Are you sure you want to remove this application from your history? Employer and Admin records will be retained." />
                             </td>
                         </tr>
                     @endforeach

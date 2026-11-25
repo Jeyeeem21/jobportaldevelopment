@@ -41,6 +41,8 @@ class UpdateProfileRequest extends FormRequest
             'headline' => ['required', 'string', 'max:180'],
             'professional_summary' => ['nullable', 'string', 'max:5000'],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
+            'civil_status' => ['nullable', Rule::in(['single', 'married', 'widowed', 'separated', 'divorced', 'prefer_not_to_say'])],
+            'nationality' => ['nullable', 'string', 'max:100'],
             'gender' => [
                 'nullable',
                 Rule::in(['male', 'female', 'other', 'prefer_not_to_say']),

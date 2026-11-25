@@ -43,7 +43,9 @@
                                 <td class="px-4 py-5 capitalize">{{ $user->status }}</td>
                                 <td class="px-4 py-5 text-sm text-slate-500">{{ $user->created_at->format('M d, Y') }}</td>
                                 <td class="px-4 py-5 text-right"><a href="{{ route('admin.users.show', $user) }}"
-                                        class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">View</a></td>
+                                        class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">View</a>
+                                    @if($user->id !== auth()->id())<x-delete-action :action="route('admin.users.destroy', $user)" message="Are you sure you want to delete this user account? Existing activity and application records will be retained." />@endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

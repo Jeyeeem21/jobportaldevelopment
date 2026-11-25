@@ -29,6 +29,11 @@ class JobApplication extends Model
     'hired_at',
     'employer_notes',
     'rejection_reason',
+    'interview_at',
+    'interview_mode',
+    'interview_location',
+    'interview_meeting_link',
+    'interview_notes',
 ];
 
     protected function casts(): array
@@ -42,17 +47,18 @@ class JobApplication extends Model
             'rejected_at' => 'datetime',
             'hired_at' => 'datetime',
             'withdrawn_at' => 'datetime',
+            'interview_at' => 'datetime',
         ];
     }
 
     public function job(): BelongsTo
     {
-        return $this->belongsTo(Job::class);
+        return $this->belongsTo(Job::class)->withTrashed();
     }
 
     public function applicant(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'applicant_id');
+        return $this->belongsTo(User::class, 'applicant_id')->withTrashed();
     }
 
     public function resume(): BelongsTo
@@ -68,5 +74,15 @@ class JobApplication extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(ApplicationStatusHistory::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(ApplicationMessage::class);
+    }
+
+    public function latestMessage(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ApplicationMessage::class)->latestOfMany();
     }
 }

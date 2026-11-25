@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Applicant;
 
 use App\Http\Controllers\Controller;
-use App\Models\Job;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,11 +18,13 @@ class DashboardController extends Controller
         ]);
 
         $applicationStats = $user->applications()
+            ->whereNull('applicant_deleted_at')
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
         $recentApplications = $user->applications()
+            ->whereNull('applicant_deleted_at')
             ->with([
                 'job.company',
                 'job.jobType',
@@ -33,32 +34,8 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        $recommendedJobs = Job::query()
-            ->published()
-            ->with([
-                'company',
-                'category',
-                'jobType',
-                'workSetup',
-            ])
-            ->when(
-                $user->applicantProfile?->preferred_work_setup &&
-                $user->applicantProfile->preferred_work_setup !== 'any',
-                function ($query) use ($user) {
-                    $query->whereHas('workSetup', function ($workSetupQuery) use ($user) {
-                        $workSetupQuery->where(
-                            'slug',
-                            str_replace('_', '-', $user->applicantProfile->preferred_work_setup)
-                        );
-                    });
-                }
-            )
-            ->whereDoesntHave('applications', function ($query) use ($user) {
-                $query->where('applicant_id', $user->id);
-            })
-            ->latest('published_at')
-            ->limit(6)
-            ->get();
+        $recommendedJobs = app(\App\Services\SkillMatchingService::class)->recommendedJobs($user, PHP_INT_MAX)
+            ->reject(fn ($job) => $user->applications()->where('job_id', $job->id)->exists())->take(6);
 
         return view('applicant.dashboard', [
             'user' => $user,

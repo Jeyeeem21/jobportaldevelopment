@@ -3,8 +3,22 @@
 @endphp
 
 <div class="grid gap-7">
-    <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h2 class="font-display text-2xl font-extrabold">Seminar Information</h2>
+    <section class="overflow-hidden rounded-3xl bg-gradient-to-br from-navy-950 via-navy-800 to-brand-800 text-white shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-5 p-6 sm:p-8">
+            <div class="max-w-2xl"><span class="text-xs font-bold uppercase tracking-widest text-cyan-200">Seminar setup</span><h2 class="mt-2 font-display text-2xl font-extrabold sm:text-3xl">{{ $editing ? 'Update your seminar' : 'Create a learning opportunity' }}</h2><p class="mt-3 text-sm leading-6 text-slate-300">Set the topic, introduce your speakers, and organize the schedule and registration in one place.</p></div>
+            <span class="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold">{{ $editing ? ucfirst($seminar->status) : 'New seminar' }}</span>
+        </div>
+        <nav aria-label="Seminar form sections" class="flex flex-wrap gap-2 border-t border-white/10 px-6 py-4 sm:px-8">
+            @foreach(['overview' => 'Overview', 'speakers' => 'Speakers', 'schedule' => 'Schedule', 'registration' => 'Registration'] as $anchor => $label)
+                <a href="#seminar-{{ $anchor }}" class="rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20">{{ $label }}</a>
+            @endforeach
+        </nav>
+    </section>
+    <section id="seminar-overview" class="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div class="flex items-center gap-3">
+            <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600"><i data-lucide="book-open" class="size-5"></i></span>
+            <div><h2 class="font-display text-xl font-extrabold">Seminar Overview</h2><p class="mt-1 text-sm text-slate-500">Give applicants a clear idea of what they will learn.</p></div>
+        </div>
 
         <div class="mt-6 grid gap-5 sm:grid-cols-2">
             <div class="sm:col-span-2">
@@ -14,44 +28,6 @@
                     value="{{ old('title', $seminar->title) }}"
                     required
                     class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
-                >
-            </div>
-
-            <div>
-                <label class="mb-2 block text-sm font-bold">Speaker Name</label>
-                <input
-                    name="speaker_name"
-                    value="{{ old('speaker_name', $seminar->speaker_name) }}"
-                    required
-                    class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
-                >
-            </div>
-
-            <div>
-                <label class="mb-2 block text-sm font-bold">Speaker Position</label>
-                <input
-                    name="speaker_title"
-                    value="{{ old('speaker_title', $seminar->speaker_title) }}"
-                    class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
-                >
-            </div>
-
-            <div>
-                <label class="mb-2 block text-sm font-bold">Speaker Company</label>
-                <input
-                    name="speaker_company"
-                    value="{{ old('speaker_company', $seminar->speaker_company) }}"
-                    class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
-                >
-            </div>
-
-            <div>
-                <label class="mb-2 block text-sm font-bold">Speaker Photo</label>
-                <input
-                    type="file"
-                    name="speaker_photo"
-                    accept="image/*"
-                    class="block w-full rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm"
                 >
             </div>
 
@@ -96,8 +72,13 @@
         </div>
     </section>
 
-    <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h2 class="font-display text-2xl font-extrabold">Schedule & Access</h2>
+    @include('admin.seminars._speakers')
+
+    <section id="seminar-schedule" class="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div class="flex items-center gap-3">
+            <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600"><i data-lucide="calendar-clock" class="size-5"></i></span>
+            <div><h2 class="font-display text-xl font-extrabold">Schedule & Access</h2><p class="mt-1 text-sm text-slate-500">Choose the date, time, and how participants will join.</p></div>
+        </div>
 
         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <div>
@@ -116,7 +97,7 @@
                 <input
                     type="time"
                     name="start_time"
-                    value="{{ old('start_time', $seminar->start_time) }}"
+                    value="{{ old('start_time', $seminar->start_time ? substr($seminar->start_time, 0, 5) : '') }}"
                     required
                     class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
                 >
@@ -127,7 +108,7 @@
                 <input
                     type="time"
                     name="end_time"
-                    value="{{ old('end_time', $seminar->end_time) }}"
+                    value="{{ old('end_time', $seminar->end_time ? substr($seminar->end_time, 0, 5) : '') }}"
                     required
                     class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm"
                 >
@@ -194,10 +175,14 @@
     </section>
 
     <section
+        id="seminar-registration"
         x-data="{ free: {{ old('is_free', $seminar->exists ? $seminar->is_free : true) ? 'true' : 'false' }} }"
-        class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        class="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
     >
-        <h2 class="font-display text-2xl font-extrabold">Registration Settings</h2>
+        <div class="flex items-center gap-3">
+            <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600"><i data-lucide="clipboard-check" class="size-5"></i></span>
+            <div><h2 class="font-display text-xl font-extrabold">Registration & Publishing</h2><p class="mt-1 text-sm text-slate-500">Set availability and review the details before publishing.</p></div>
+        </div>
 
         <div class="mt-6 grid gap-5 sm:grid-cols-2">
             <div>
@@ -273,6 +258,7 @@
 
             <div>
                 <label class="mb-2 block text-sm font-bold">Cover Image</label>
+                @if($seminar->cover_image)<img src="{{ asset('storage/'.$seminar->cover_image) }}" alt="Current seminar cover" class="mb-3 h-28 w-full rounded-xl object-cover">@endif
                 <input
                     type="file"
                     name="cover_image"

@@ -33,27 +33,29 @@ class UserController extends Controller
 
     public function show(User $user): View
     {
-        $user->load(['applicantProfile', 'employerProfile.company']);
+        $user->load(['applicantProfile.city', 'applicantProfile.country', 'employerProfile.company', 'applicantSkills.skill', 'experiences', 'educations.educationLevel', 'resumes']);
 
         return view('admin.users.show', compact('user'));
+    }
+
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        abort_if($request->user()->id === $user->id, 422, 'You cannot delete your own account.');
+        $user->delete();
+        AdminActivity::log('user.deleted', $user, 'Deleted user account: '.$user->full_name);
+        return redirect()->route('admin.users.index')->with('success', 'User deleted.');
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'middle_name' => ['nullable', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'role' => ['required', Rule::in(['admin', 'employer', 'applicant'])],
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
         ]);
 
         abort_if(
-            $request->user()->id === $user->id && ($data['status'] !== 'active' || $data['role'] !== 'admin'),
+            $request->user()->id === $user->id && $data['status'] !== 'active',
             422,
-            'You cannot deactivate or remove the admin role from your own account.'
+            'You cannot deactivate your own admin account.'
         );
 
         $user->update($data);

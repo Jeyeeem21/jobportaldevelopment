@@ -120,7 +120,13 @@ class JobController extends Controller
     public function update(SaveJobRequest $request, Job $job): RedirectResponse
     {
         $this->authorizeJob($request, $job);
-        abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
+        // Pausing new job posts must not prevent maintaining existing listings.
+        if (! SiteSetting::getValue('job_posting_enabled', true)
+            && $job->status !== 'published' && $request->validated('status') === 'published') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'status' => 'Job posting is paused. You can save your changes, but cannot publish this job right now.',
+            ]);
+        }
         abort_if(SiteSetting::getValue('require_company_verification', true) && $job->company?->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
         $seminarRequirement = $this->validateSeminarRequirement($request);
 
@@ -165,7 +171,7 @@ class JobController extends Controller
         $this->authorizeJob($request, $job);
 
         abort_if(
-            $job->applications()->exists(),
+            $job->applications()->exists() && $job->approval_status !== 'rejected',
             422,
             'This job cannot be deleted because it already has applications.'
         );

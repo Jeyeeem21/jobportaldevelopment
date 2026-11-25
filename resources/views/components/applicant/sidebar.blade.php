@@ -1,4 +1,5 @@
 <aside
+    data-portal-role="applicant"
     class="fixed inset-y-0 left-0 z-50 flex w-[280px] -translate-x-full flex-col bg-navy-950 text-white shadow-2xl transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
 >
@@ -35,12 +36,13 @@
         @php
             $items = [
                 ['route' => 'applicant.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-                ['route' => 'jobs.index', 'icon' => 'search', 'label' => 'Find Job'],
+                ['route' => 'applicant.jobs.index', 'icon' => 'search', 'label' => 'Find Job'],
                 ['route' => 'applicant.profile.edit', 'icon' => 'user-round', 'label' => 'Profile'],
                 ['route' => 'applicant.resumes.index', 'icon' => 'file-user', 'label' => 'My Resume'],
                 ['route' => 'applicant.skills.index', 'icon' => 'sparkles', 'label' => 'My Skills'],
                 ['route' => 'applicant.jobs.recommended', 'icon' => 'badge-check', 'label' => 'Recommended Jobs'],
                 ['route' => 'applicant.applications.index', 'icon' => 'file-check-2', 'label' => 'My Applications'],
+                ['route' => 'messages.index', 'icon' => 'messages-square', 'label' => 'Messages'],
                 ['route' => 'applicant.saved-jobs.index', 'icon' => 'bookmark', 'label' => 'Saved Jobs'],
                 ['route' => 'applicant.seminars.index', 'icon' => 'calendar', 'label' => 'Seminars'],
                 ['route' => 'applicant.settings.edit', 'icon' => 'settings', 'label' => 'Account Settings'],
@@ -56,7 +58,7 @@
                 <a
                     href="{{ route($item['route']) }}"
                     class="flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm font-semibold transition
-                        {{ request()->routeIs($item['route']) || request()->routeIs($item['route'].'.*')
+                        {{ request()->routeIs($item['route'] === 'messages.index' ? 'messages.*' : $item['route']) || request()->routeIs($item['route'].'.*')
                             ? 'bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white shadow-lg shadow-brand-900/30'
                             : 'text-slate-300 hover:bg-white/10 hover:text-white' }}"
                 >

@@ -28,6 +28,10 @@ class SaveSeminarRequest extends FormRequest
             'speaker_title' => ['nullable', 'string', 'max:180'],
             'speaker_company' => ['nullable', 'string', 'max:180'],
             'speaker_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'additional_speakers' => ['nullable', 'array', 'max:10'],
+            'additional_speakers.*.name' => ['required', 'string', 'max:180'],
+            'additional_speakers.*.title' => ['nullable', 'string', 'max:180'],
+            'additional_speakers.*.company' => ['nullable', 'string', 'max:180'],
 
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['required', 'string'],
@@ -37,7 +41,7 @@ class SaveSeminarRequest extends FormRequest
             'seminar_date' => ['required', 'date'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'timezone' => ['required', 'string', 'max:100'],
+            'timezone' => ['required', 'timezone'],
 
             'platform' => ['required', 'string', 'max:100'],
             'meeting_link' => [
@@ -62,6 +66,15 @@ class SaveSeminarRequest extends FormRequest
             'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'status' => ['required', Rule::in(['draft', 'published', 'completed', 'cancelled'])],
             'is_featured' => ['boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'speaker_name.required' => 'Enter the lead speaker’s name.',
+            'additional_speakers.max' => 'You can add up to 10 speakers in addition to the lead speaker.',
+            'additional_speakers.*.name.required' => 'Enter a name for each added speaker, or remove the empty speaker card.',
         ];
     }
 }

@@ -77,7 +77,7 @@
                         </h2>
 
                         <p class="mt-2 text-sm text-slate-500">
-                            {{ $seminar->speaker_name }}
+                            {{ $seminar->speaker_names }}
                         </p>
 
                         <div class="mt-5 grid gap-2 text-sm text-slate-500">

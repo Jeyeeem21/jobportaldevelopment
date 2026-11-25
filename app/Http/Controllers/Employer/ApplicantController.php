@@ -23,6 +23,7 @@ class ApplicantController extends Controller
         $company = $this->company($request);
 
         $applications = JobApplication::query()
+            ->whereNull('employer_deleted_at')
             ->select('job_applications.*')
             ->join('users as applicant_users', 'applicant_users.id', '=', 'job_applications.applicant_id')
             ->with([
@@ -41,7 +42,7 @@ class ApplicantController extends Controller
                 $request->filled('status'),
                 function ($query) use ($request) {
                     $query->where(
-                        'status',
+                        'job_applications.status',
                         $request->status
                     );
                 }
@@ -72,6 +73,7 @@ class ApplicantController extends Controller
         Request $request,
         JobApplication $application
     ): View {
+        abort_if($application->employer_deleted_at, 404);
         $this->authorizeApplication(
             $request,
             $application
@@ -151,6 +153,14 @@ class ApplicantController extends Controller
                         : $application->hired_at,
             ];
 
+            $interview = $newStatus === 'interview' ? [
+                'interview_at' => $validated['interview_at'],
+                'interview_mode' => $validated['interview_mode'],
+                'interview_notes' => $validated['interview_notes'] ?? null,
+                'interview_location' => $validated['interview_mode'] === 'face_to_face' ? $validated['interview_location'] : null,
+                'interview_meeting_link' => $validated['interview_mode'] === 'online' ? $validated['interview_meeting_link'] : null,
+            ] : [];
+
             $application->update(array_merge([
                 'status' => $newStatus,
 
@@ -161,7 +171,7 @@ class ApplicantController extends Controller
                     $newStatus === 'rejected'
                         ? ($validated['rejection_reason'] ?? null)
                         : null,
-            ], $timestamps));
+            ], $timestamps, $interview));
 
             /*
              * Gumawa lang ng history kapag nagbago talaga
@@ -190,7 +200,16 @@ class ApplicantController extends Controller
          * I-send lang ang email pagkatapos maging
          * successful ang database transaction.
          */
-        if ($oldStatus !== $newStatus) {
+        if ($newStatus === 'interview' && ($oldStatus !== $newStatus || $application->wasChanged(['interview_at', 'interview_mode', 'interview_location', 'interview_meeting_link', 'interview_notes']))) {
+            $this->emailNotifications->sendInterviewScheduled($application->fresh(), [
+                'date' => $application->interview_at->toDateString(),
+                'time' => $application->interview_at->format('H:i'),
+                'mode' => $application->interview_mode,
+                'location' => $application->interview_location,
+                'meeting_link' => $application->interview_meeting_link,
+                'notes' => $validated['interview_notes'] ?? $validated['remarks'] ?? null,
+            ]);
+        } elseif ($oldStatus !== $newStatus) {
             $this->emailNotifications
                 ->sendStatusChanged(
                     application: $application->fresh([
@@ -214,6 +233,14 @@ class ApplicantController extends Controller
                 ? 'Application status updated and email notification queued successfully.'
                 : 'Application details updated successfully.'
         );
+    }
+
+    public function destroy(Request $request, JobApplication $application)
+    {
+        $this->authorizeApplication($request, $application);
+        abort_unless($application->status === 'rejected', 422, 'Only rejected applications can be removed.');
+        $application->forceFill(['employer_deleted_at' => now()])->save();
+        return redirect()->route('employer.applicants.index')->with('success', 'Rejected application removed from your list.');
     }
 
     private function company(Request $request)

@@ -47,7 +47,7 @@ class StoreJobRequest extends FormRequest
             ],
 
             'location' => [
-                'nullable',
+                'required',
                 'string',
                 'max:255',
             ],

@@ -31,6 +31,18 @@
 body {
     background: #f8fafc;
 }
+
+/* Long company names and native form controls must fit narrow viewports. */
+html { overflow-x: clip; }
+main, article, section, header, form { min-width: 0; }
+main { overflow-wrap: anywhere; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+article { overflow-wrap: anywhere; }
+aside nav { overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: thin; }
+@media (max-width: 639px) {
+    header > div { min-width: 0; }
+    header h1 { font-size: 1rem; overflow-wrap: anywhere; }
+}
 /* Main Choices container */
 .choices {
     margin-top: 0.5rem;

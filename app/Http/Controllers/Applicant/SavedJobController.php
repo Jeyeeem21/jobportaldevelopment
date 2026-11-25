@@ -30,12 +30,17 @@ class SavedJobController extends Controller
         return view('applicant.saved-jobs.index', compact('savedJobs'));
     }
 
-    public function store(Request $request, Job $job): RedirectResponse
+    public function store(Request $request, Job $job): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         abort_unless(Job::query()->published()->whereKey($job->id)->exists(), 404);
         $request->user()->savedJobs()->firstOrCreate([
             'job_id' => $job->id,
         ]);
+        $request->user()->unsetRelation('savedJobs');
+
+        if ($request->expectsJson()) {
+            return response()->json(['saved' => true, 'job_id' => $job->id]);
+        }
 
         return back()->with('success', 'Job saved successfully.');
     }
@@ -45,6 +50,7 @@ class SavedJobController extends Controller
         abort_unless($savedJob->user_id === $request->user()->id, 403);
 
         $savedJob->delete();
+        $request->user()->unsetRelation('savedJobs');
 
         return back()->with('success', 'Job removed from saved jobs.');
     }

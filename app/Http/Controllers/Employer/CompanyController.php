@@ -113,18 +113,16 @@ class CompanyController extends Controller
                 $company->update($data);
             } else {
                 $company = $user->createdCompanies()->create($data);
-
-                $profile->update([
-                    'company_id' => $company->id,
-                    'is_primary_contact' => true,
-                ]);
             }
 
-            $profile->update([
+            $user->employerProfile()->updateOrCreate(['user_id' => $user->id], [
+                'company_id' => $company->id,
+                'is_primary_contact' => $profile?->is_primary_contact ?? true,
                 'position' => $request->validated('position'),
                 'department' => $request->validated('department'),
             ]);
         });
+        $user->unsetRelation('employerProfile');
 
         return back()->with('success', 'Company profile saved successfully.');
     }

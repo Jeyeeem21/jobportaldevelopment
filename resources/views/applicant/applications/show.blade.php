@@ -4,6 +4,7 @@
 @section('page_title', 'Application Details')
 
 @section('content')
+<x-application-conversation-link :application="$application" />
 <a href="{{ route('applicant.applications.index') }}" class="mb-6 inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-brand-600">
     <i data-lucide="arrow-left" class="size-4"></i>
     Back to applications
@@ -34,6 +35,7 @@
 
         <section class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
             <h2 class="font-display text-2xl font-extrabold">Application Information</h2>
+            <x-interview-details :application="$application" />
 
             <div class="mt-6 grid gap-5 sm:grid-cols-2">
                 <div>

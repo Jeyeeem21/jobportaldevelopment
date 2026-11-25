@@ -12,7 +12,7 @@ th{background:#f1f5f9}.signature{height:24px;width:130px}
 <strong>{{ $seminar->title }}</strong><br>
 Date: {{ $seminar->seminar_date?->format('M d, Y') }} |
 Time: {{ $seminar->start_time }} – {{ $seminar->end_time }}<br>
-Speaker: {{ $seminar->speaker_name }} |
+Speakers: {{ $seminar->speaker_names }} |
 Platform/Venue: {{ $seminar->platform }}<br>
 Registered Applicants: {{ $registrations->count() }}
 </div>

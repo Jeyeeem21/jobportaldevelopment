@@ -13,7 +13,7 @@ class RecommendedJobController extends Controller
 
     public function index(Request $request)
     {
-        $recommendedJobs = $this->matching->recommendedJobs($request->user(), 500, 30);
+        $recommendedJobs = $this->matching->recommendedJobs($request->user(), PHP_INT_MAX);
 
         if ($request->filled('q')) {
             $search = mb_strtolower(trim((string) $request->q));

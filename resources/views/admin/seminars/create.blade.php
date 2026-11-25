@@ -21,10 +21,6 @@
 
     @include('admin.seminars._form')
 
-    <div class="mt-7 flex justify-end">
-        <button class="min-h-13 rounded-2xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-7 text-sm font-extrabold text-white">
-            Create Seminar
-        </button>
-    </div>
+    @include('admin.seminars._save-bar')
 </form>
 @endsection

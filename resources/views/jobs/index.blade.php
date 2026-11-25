@@ -1,4 +1,5 @@
-@extends('layouts.public')
+@extends(request()->routeIs('applicant.jobs.index') ? 'layouts.applicant' : 'layouts.public')
+@section('page_title', 'Find Job')
 
 @section('title', $pageTitle . ' — '.($siteSettings['name'] ?? 'JobPortal'))
 @section('meta_description', $pageDescription)
@@ -11,7 +12,7 @@
             {{-- Search / Filters --}}
             <form action="{{ request()->url() }}" method="GET"
                 class="rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/40">
-                <div class="grid gap-4 lg:grid-cols-[1.35fr_repeat(3,1fr)]">
+                <div class="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_repeat(3,minmax(0,1fr))]">
                     <label
                         class="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
                         <i data-lucide="search" class="size-5 shrink-0 text-slate-400"></i>
@@ -64,11 +65,11 @@
                         })
                         ->values();
 
-                    // Recommended = every job with at least 15% match.
+                    // Recommend every job sharing at least one applicant skill.
                     // $rankedJobs is already sorted from highest to lowest match score.
                     $recommendedJobs = $rankedJobs
                         ->filter(function ($job) {
-                            return (float) ($job->current_match?->match_score ?? 0) >= 15;
+                            return ($job->current_match?->matched_skills ?? 0) > 0;
                         })
                         ->values();
 
@@ -102,7 +103,7 @@
                             </h2>
 
                             <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                                Jobs with at least a 15% match are recommended and ranked from your strongest match
+                                Jobs sharing at least one of your skills are recommended and ranked from your strongest match
                                 downward.
                             </p>
                         </div>

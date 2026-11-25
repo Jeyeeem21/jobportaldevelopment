@@ -46,17 +46,26 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                    <label for="job_location" class="block text-sm font-semibold text-gray-700 mb-2">
                         Job Location
                     </label>
 
                     <input
                         type="text"
+                        id="job_location"
                         name="location"
-                        value="{{ old('location', $job->location ?? '') }}"
+                        value="{{ old('location', filled($job->location) ? $job->location : ($job->exists ? $company?->address : '')) }}"
+                        required
+                        maxlength="255"
                         placeholder="e.g. Pinamalayan"
                         class="min-h-13 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
                     >
+                    @if($job->exists && blank($job->location))
+                        <p class="mt-2 text-xs text-amber-700">This job has no saved location. {{ filled($company?->address) ? 'The company address is shown as a suggestion; confirm the actual job location before saving.' : 'Enter the actual job location before saving.' }}</p>
+                    @endif
+                    @error('location')
+                        <p class="mt-2 text-xs font-semibold text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div>

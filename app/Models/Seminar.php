@@ -22,6 +22,7 @@ class Seminar extends Model
         'speaker_title',
         'speaker_company',
         'speaker_photo',
+        'additional_speakers',
         'short_description',
         'description',
         'learning_outcomes',
@@ -47,6 +48,7 @@ class Seminar extends Model
     {
         return [
             'seminar_date' => 'date',
+            'additional_speakers' => 'array',
             'registration_deadline' => 'datetime',
             'is_free' => 'boolean',
             'is_featured' => 'boolean',
@@ -58,6 +60,19 @@ class Seminar extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function getSpeakersAttribute(): \Illuminate\Support\Collection
+    {
+        return collect([[
+            'name' => $this->speaker_name, 'title' => $this->speaker_title,
+            'company' => $this->speaker_company, 'photo' => $this->speaker_photo,
+        ]])->concat($this->additional_speakers ?? []);
+    }
+
+    public function getSpeakerNamesAttribute(): string
+    {
+        return $this->speakers->pluck('name')->filter()->implode(', ');
     }
 
     public function registrations(): HasMany

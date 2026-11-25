@@ -57,7 +57,7 @@
         <div>
             <small class="text-slate-400">Speaker</small>
             <p class="mt-1 font-bold">
-                {{ $registration->seminar?->speaker_name }}
+                {{ $registration->seminar?->speaker_names }}
             </p>
         </div>
     </div>

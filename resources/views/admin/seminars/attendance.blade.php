@@ -34,7 +34,7 @@
         <div class="mt-2 grid gap-1 text-sm text-slate-500 sm:grid-cols-2">
             <p><strong>Date:</strong> {{ $seminar->seminar_date?->format('M d, Y') }}</p>
             <p><strong>Time:</strong> {{ $seminar->start_time }} – {{ $seminar->end_time }}</p>
-            <p><strong>Speaker:</strong> {{ $seminar->speaker_name }}</p>
+            <p><strong>Speakers:</strong> {{ $seminar->speaker_names }}</p>
             <p><strong>Platform/Venue:</strong> {{ $seminar->platform }}</p>
         </div>
     </div>

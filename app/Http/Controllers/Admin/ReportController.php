@@ -112,7 +112,15 @@ class ReportController extends Controller
     private function seminarsQuery($f,$t) {
         return DB::table('seminars')->when(Schema::hasColumn('seminars','created_at'),fn($q)=>$q->whereBetween('created_at',[$f,$t]))->orderBy('title');
     }
-    private function dates(Request $r): array { return [$r->date('from')?->startOfDay()??now()->startOfYear(),$r->date('to')?->endOfDay()??now()->endOfDay()]; }
+    private function dates(Request $r): array {
+        $r->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
+        $from = $r->date('from')?->startOfDay() ?? now()->startOfYear();
+        $to = $r->date('to')?->endOfDay() ?? now()->endOfDay();
+        if ($to->lt($from)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['to' => 'The end date must be on or after the start date.']);
+        }
+        return [$from, $to];
+    }
     private function count($table,$f,$t): int { if(!Schema::hasTable($table))return 0;$q=DB::table($table);if(Schema::hasColumn($table,'created_at'))$q->whereBetween('created_at',[$f,$t]);return $q->count(); }
     private function users($f,$t): int { return DB::table('users')->where('role','applicant')->whereBetween('created_at',[$f,$t])->count(); }
     private function applicants($f,$t): int { if(!Schema::hasTable('job_applications'))return 0;$key=Schema::hasColumn('job_applications','applicant_id')?'applicant_id':'user_id';return DB::table('job_applications')->whereBetween('created_at',[$f,$t])->distinct()->count($key); }

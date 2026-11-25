@@ -13,6 +13,7 @@ class ApplicationController extends Controller
     {
         $applications = $request->user()
             ->applications()
+            ->whereNull('applicant_deleted_at')
             ->with([
                 'job.company',
                 'job.jobType',
@@ -20,7 +21,7 @@ class ApplicationController extends Controller
                 'resume',
             ])
             ->when($request->filled('status'), function ($query) use ($request) {
-                $query->where('status', $request->status);
+                $query->where('job_applications.status', $request->status);
             })
             ->select('job_applications.*')
             ->join('jobs as application_jobs', 'application_jobs.id', '=', 'job_applications.job_id')
@@ -33,6 +34,7 @@ class ApplicationController extends Controller
     public function show(Request $request, JobApplication $application): View
     {
         abort_unless($application->applicant_id === $request->user()->id, 403);
+        abort_if($application->applicant_deleted_at, 404);
 
         $application->load([
             'job.company',
@@ -44,5 +46,12 @@ class ApplicationController extends Controller
         ]);
 
         return view('applicant.applications.show', compact('application'));
+    }
+
+    public function destroy(Request $request, JobApplication $application)
+    {
+        abort_unless((int) $application->applicant_id === (int) $request->user()->id, 403);
+        $application->forceFill(['applicant_deleted_at' => now()])->save();
+        return redirect()->route('applicant.applications.index')->with('success', 'Application removed from your history.');
     }
 }

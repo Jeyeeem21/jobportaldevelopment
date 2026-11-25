@@ -71,10 +71,11 @@
                             </div>
 
                             <div class="flex flex-wrap gap-2">
-                                <a href="{{ route('applicant.resumes.download', $resume) }}" target="_blank" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 hover:border-brand-300 hover:text-brand-600">
+                                <a href="{{ route('applicant.resumes.view', $resume) }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 hover:border-brand-300 hover:text-brand-600">
                                     <i data-lucide="eye" class="size-4"></i>
                                     View
                                 </a>
+                                <a href="{{ route('applicant.resumes.download', $resume) }}" aria-label="Download resume" title="Download resume" class="grid size-11 place-items-center rounded-xl border border-slate-200 text-brand-600"><i data-lucide="download" class="size-4"></i></a>
 
                                 @unless ($resume->is_default)
                                     <form action="{{ route('applicant.resumes.default', $resume) }}" method="POST">

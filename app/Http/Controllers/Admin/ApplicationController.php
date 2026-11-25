@@ -14,7 +14,6 @@ class ApplicationController extends Controller
         $applications = JobApplication::query()
             ->select('job_applications.*')
             ->join('users as applicant_users', 'applicant_users.id', '=', 'job_applications.applicant_id')
-            ->whereHas('job.postedBy', fn ($query) => $query->where('role', 'admin'))
             ->with(['applicant.applicantProfile', 'job.company', 'job.postedBy', 'resume'])
             ->when($request->filled('status'), fn ($query) =>
                 $query->where('job_applications.status', $request->status)
@@ -28,8 +27,6 @@ class ApplicationController extends Controller
 
     public function show(JobApplication $application): View
     {
-        abort_unless($application->job?->postedBy?->isAdmin(), 404);
-
         $application->load([
             'applicant.applicantProfile', 'job.company', 'job.postedBy', 'resume',
             'answers.question', 'statusHistories.changedBy',

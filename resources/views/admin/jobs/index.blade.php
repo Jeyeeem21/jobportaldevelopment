@@ -46,6 +46,7 @@
                                 <td class="px-4 py-5">{{ $job->applications_count }}</td>
                                 <td class="px-4 py-5 text-right"><a href="{{ route('admin.jobs.show', $job) }}"
                                         class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">Review</a>
+                                    @if($job->approval_status === 'rejected')<x-delete-action :action="route('admin.jobs.destroy', $job)" />@endif
                                 </td>
                             </tr>
                         @endforeach
