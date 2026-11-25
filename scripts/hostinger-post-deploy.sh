@@ -12,12 +12,21 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# The Laravel application and the public document root are both deployed to
-# DEPLOY_PATH (Hostinger's public_html).  Copy Vite's generated files from the
-# Laravel public directory into the document root served by the domain.
-WEB_ROOT="$(pwd)"
+# The Laravel application is deployed to /home/<account>/app/jobportal while
+# osyskimat.com is served from /home/<account>/domains/osyskimat.com/public_html.
+# Resolve the web root relative to the application directory so deployment does
+# not silently skip the live asset copy.
+APP_ROOT="$(pwd)"
+if [ -d "$APP_ROOT/../../domains/osyskimat.com/public_html" ]; then
+    WEB_ROOT="$APP_ROOT/../../domains/osyskimat.com/public_html"
+elif [ -f "$APP_ROOT/index.php" ]; then
+    # Fallback for installations where the application itself is public_html.
+    WEB_ROOT="$APP_ROOT"
+else
+    echo "Could not locate the osyskimat.com web root." >&2
+    exit 1
+fi
 
-test -f "$WEB_ROOT/index.php"
 test -f public/build/manifest.json
 
 echo "Copying compiled public assets to $WEB_ROOT/build..."
