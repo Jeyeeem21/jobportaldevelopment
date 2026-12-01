@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExperienceLevel;
 use App\Models\Job;
 use App\Models\JobApplication;
 use App\Models\JobCategory;
 use App\Models\JobType;
 use App\Models\WorkSetup;
+use App\Services\JobSearchLanguage;
 use App\Services\SkillMatchingService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
@@ -23,7 +26,13 @@ class JobController extends Controller
 
     public function index(Request $request): View
     {
-        $jobs = $this->baseQuery()
+        return $this->listing($request, $this->baseQuery(), 'Find Jobs',
+            'Explore opportunities from trusted employers and find a role that matches your goals.');
+    }
+
+    private function listing(Request $request, Builder $query, string $title, string $description): View
+    {
+        $jobs = $query
             ->when($request->filled('keyword'), function (Builder $query) use ($request) {
                 $keyword = trim((string) $request->keyword);
 
@@ -57,7 +66,14 @@ class JobController extends Controller
             })
             ->when($request->filled('work_setup'), function (Builder $query) use ($request) {
                 $query->whereHas('workSetup', function (Builder $workSetupQuery) use ($request) {
-                    $workSetupQuery->where('slug', $request->work_setup);
+                    $workSetupQuery->whereIn('slug', $request->work_setup === 'any-remote'
+                        ? ['remote', 'work-from-home']
+                        : [$request->work_setup]);
+                });
+            })
+            ->when($request->filled('experience_level'), function (Builder $query) use ($request) {
+                $query->whereHas('experienceLevel', function (Builder $experienceQuery) use ($request) {
+                    $experienceQuery->where('slug', $request->string('experience_level')->toString());
                 });
             })
             ->latest('published_at')
@@ -67,8 +83,8 @@ class JobController extends Controller
         $jobs = $this->attachApplicantMatches($jobs, $request);
 
         return view('jobs.index', [
-            'pageTitle' => 'Find Jobs',
-            'pageDescription' => 'Explore opportunities from trusted employers and find a role that matches your goals.',
+            'pageTitle' => $title,
+            'pageDescription' => $description,
             'jobs' => $jobs,
             'categories' => JobCategory::query()
                 ->where('is_active', true)
@@ -85,49 +101,47 @@ class JobController extends Controller
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
+            'experienceLevels' => ExperienceLevel::query()
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(),
         ]);
+    }
+
+    public function voiceSearch(Request $request, JobSearchLanguage $language): RedirectResponse
+    {
+        $route = $request->routeIs('applicant.jobs.voice-search')
+            ? 'applicant.jobs.index'
+            : match ($request->input('scope')) {
+                'featured' => 'jobs.featured',
+                'remote' => 'jobs.remote',
+                default => 'jobs.index',
+            };
+        $validated = $request->validate(['job_search_phrase' => ['required', 'string', 'max:240']]);
+        $phrase = $validated['job_search_phrase'];
+        $filters = $language->filters($phrase);
+
+        if ($filters === []) {
+            return redirect()->route($route)
+                ->withInput($validated)
+                ->withErrors(['job_search_phrase' => 'Include a job title, location, work setup, or experience level.']);
+        }
+
+        return redirect()->route($route, $filters)->with('job_search_phrase', $phrase);
     }
 
     public function featured(Request $request): View
     {
-        $jobs = $this->baseQuery()
-            ->where('is_featured', true)
-            ->latest('published_at')
-            ->paginate(12)
-            ->withQueryString();
-
-        $jobs = $this->attachApplicantMatches($jobs, $request);
-
-        return view('jobs.index', [
-            'pageTitle' => 'Featured Jobs',
-            'pageDescription' => 'Discover selected opportunities from leading companies and growing teams.',
-            'jobs' => $jobs,
-            'categories' => JobCategory::query()->where('is_active', true)->orderBy('name')->get(),
-            'jobTypes' => JobType::query()->where('is_active', true)->orderBy('name')->get(),
-            'workSetups' => WorkSetup::query()->where('is_active', true)->orderBy('name')->get(),
-        ]);
+        return $this->listing($request, $this->baseQuery()->where('is_featured', true), 'Featured Jobs',
+            'Discover selected opportunities from leading companies and growing teams.');
     }
 
     public function remote(Request $request): View
     {
-        $jobs = $this->baseQuery()
-            ->whereHas('workSetup', function (Builder $query) {
-                $query->where('slug', 'remote');
-            })
-            ->latest('published_at')
-            ->paginate(12)
-            ->withQueryString();
+        $query = $this->baseQuery()->whereHas('workSetup', fn (Builder $setup) => $setup->where('slug', 'remote'));
 
-        $jobs = $this->attachApplicantMatches($jobs, $request);
-
-        return view('jobs.index', [
-            'pageTitle' => 'Remote Jobs',
-            'pageDescription' => 'Work from anywhere with remote opportunities from companies around the world.',
-            'jobs' => $jobs,
-            'categories' => JobCategory::query()->where('is_active', true)->orderBy('name')->get(),
-            'jobTypes' => JobType::query()->where('is_active', true)->orderBy('name')->get(),
-            'workSetups' => WorkSetup::query()->where('is_active', true)->orderBy('name')->get(),
-        ]);
+        return $this->listing($request, $query, 'Remote Jobs',
+            'Work from anywhere with remote opportunities from companies around the world.');
     }
 
     public function show(Job $job): View
@@ -173,20 +187,6 @@ class JobController extends Controller
                     ->where('category_id', $job->category_id)
                     ->orWhere('company_id', $job->company_id);
             })
-            ->when(
-                $job->application_deadline,
-                function ($query) {
-                    $query->where(function ($dateQuery) {
-                        $dateQuery
-                            ->whereNull('application_deadline')
-                            ->orWhereDate(
-                                'application_deadline',
-                                '>=',
-                                today()
-                            );
-                    });
-                }
-            )
             ->latest('published_at')
             ->limit(4)
             ->get();

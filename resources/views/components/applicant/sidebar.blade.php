@@ -36,7 +36,7 @@
         @php
             $items = [
                 ['route' => 'applicant.dashboard', 'icon' => 'layout-dashboard', 'label' => 'Dashboard'],
-                ['route' => 'applicant.jobs.index', 'icon' => 'search', 'label' => 'Find Job'],
+                ['route' => 'applicant.jobs.index', 'icon' => 'search', 'label' => 'Find Job', 'active' => ['applicant.jobs.index', 'jobs.show', 'applicant.jobs.apply.*']],
                 ['route' => 'applicant.profile.edit', 'icon' => 'user-round', 'label' => 'Profile'],
                 ['route' => 'applicant.resumes.index', 'icon' => 'file-user', 'label' => 'My Resume'],
                 ['route' => 'applicant.skills.index', 'icon' => 'sparkles', 'label' => 'My Skills'],
@@ -55,10 +55,12 @@
 
         <div class="grid gap-1.5">
             @foreach ($items as $item)
+                @php($active = request()->routeIs(...($item['active'] ?? [$item['route'] === 'messages.index' ? 'messages.*' : $item['route'], $item['route'].'.*'])))
                 <a
                     href="{{ route($item['route']) }}"
+                    @if ($active) aria-current="true" @endif
                     class="flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm font-semibold transition
-                        {{ request()->routeIs($item['route'] === 'messages.index' ? 'messages.*' : $item['route']) || request()->routeIs($item['route'].'.*')
+                        {{ $active
                             ? 'bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white shadow-lg shadow-brand-900/30'
                             : 'text-slate-300 hover:bg-white/10 hover:text-white' }}"
                 >

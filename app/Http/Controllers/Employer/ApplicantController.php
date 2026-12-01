@@ -3,18 +3,17 @@
 namespace App\Http\Controllers\Employer;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Employer\UpdateApplicationStatusRequest;
+use App\Http\Requests\UpdateApplicationStatusRequest;
 use App\Models\JobApplication;
-use App\Services\ApplicationEmailNotificationService;
+use App\Services\ApplicationStatusUpdater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ApplicantController extends Controller
 {
     public function __construct(
-        private readonly ApplicationEmailNotificationService $emailNotifications
+        private readonly ApplicationStatusUpdater $statusUpdater
     ) {
     }
 
@@ -111,125 +110,11 @@ class ApplicantController extends Controller
 
         $validated = $request->validated();
 
-        $oldStatus = $application->status;
-        $newStatus = $validated['status'];
-
-        DB::transaction(function () use (
-            $request,
-            $application,
-            $validated,
-            $oldStatus,
-            $newStatus
-        ): void {
-            $timestamps = [
-                'reviewed_at' => in_array(
-                    $newStatus,
-                    [
-                        'under_review',
-                        'shortlisted',
-                        'interview',
-                        'offered',
-                        'hired',
-                        'rejected',
-                    ],
-                    true
-                )
-                    ? now()
-                    : $application->reviewed_at,
-
-                'shortlisted_at' =>
-                    $newStatus === 'shortlisted'
-                        ? now()
-                        : $application->shortlisted_at,
-
-                'rejected_at' =>
-                    $newStatus === 'rejected'
-                        ? now()
-                        : $application->rejected_at,
-
-                'hired_at' =>
-                    $newStatus === 'hired'
-                        ? now()
-                        : $application->hired_at,
-            ];
-
-            $interview = $newStatus === 'interview' ? [
-                'interview_at' => $validated['interview_at'],
-                'interview_mode' => $validated['interview_mode'],
-                'interview_notes' => $validated['interview_notes'] ?? null,
-                'interview_location' => $validated['interview_mode'] === 'face_to_face' ? $validated['interview_location'] : null,
-                'interview_meeting_link' => $validated['interview_mode'] === 'online' ? $validated['interview_meeting_link'] : null,
-            ] : [];
-
-            $application->update(array_merge([
-                'status' => $newStatus,
-
-                'employer_notes' =>
-                    $validated['employer_notes'] ?? null,
-
-                'rejection_reason' =>
-                    $newStatus === 'rejected'
-                        ? ($validated['rejection_reason'] ?? null)
-                        : null,
-            ], $timestamps, $interview));
-
-            /*
-             * Gumawa lang ng history kapag nagbago talaga
-             * ang application status.
-             */
-            if ($oldStatus !== $newStatus) {
-                $application
-                    ->statusHistories()
-                    ->create([
-                        'changed_by' =>
-                            $request->user()->id,
-
-                        'old_status' =>
-                            $oldStatus,
-
-                        'new_status' =>
-                            $newStatus,
-
-                        'remarks' =>
-                            $validated['remarks'] ?? null,
-                    ]);
-            }
-        });
-
-        /*
-         * I-send lang ang email pagkatapos maging
-         * successful ang database transaction.
-         */
-        if ($newStatus === 'interview' && ($oldStatus !== $newStatus || $application->wasChanged(['interview_at', 'interview_mode', 'interview_location', 'interview_meeting_link', 'interview_notes']))) {
-            $this->emailNotifications->sendInterviewScheduled($application->fresh(), [
-                'date' => $application->interview_at->toDateString(),
-                'time' => $application->interview_at->format('H:i'),
-                'mode' => $application->interview_mode,
-                'location' => $application->interview_location,
-                'meeting_link' => $application->interview_meeting_link,
-                'notes' => $validated['interview_notes'] ?? $validated['remarks'] ?? null,
-            ]);
-        } elseif ($oldStatus !== $newStatus) {
-            $this->emailNotifications
-                ->sendStatusChanged(
-                    application: $application->fresh([
-                        'applicant',
-                        'job.company',
-                    ]),
-
-                    previousStatus: $oldStatus,
-
-                    remarks:
-                        $validated['remarks']
-                        ?? $validated['employer_notes']
-                        ?? $validated['rejection_reason']
-                        ?? null
-                );
-        }
+        $statusChanged = $this->statusUpdater->update($application, $request->user(), $validated);
 
         return back()->with(
             'success',
-            $oldStatus !== $newStatus
+            $statusChanged
                 ? 'Application status updated and email notification queued successfully.'
                 : 'Application details updated successfully.'
         );

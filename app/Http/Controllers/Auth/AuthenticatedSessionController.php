@@ -16,15 +16,9 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, LoginOtpController $otp): RedirectResponse
     {
-        $request->authenticate();
-        $request->session()->regenerate();
-
-        $user = $request->user();
-        $user->forceFill(['last_login_at' => now()])->save();
-
-        return redirect()->intended($this->dashboardRoute($user->role));
+        return $otp->start($request, $request->authenticate(), $request->boolean('remember'));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -37,14 +31,5 @@ class AuthenticatedSessionController extends Controller
         return redirect()
             ->route('home')
             ->with('success', 'You have been logged out successfully.');
-    }
-
-    private function dashboardRoute(string $role): string
-    {
-        return match ($role) {
-            'admin' => route('admin.dashboard'),
-            'employer' => route('employer.dashboard'),
-            default => route('applicant.dashboard'),
-        };
     }
 }

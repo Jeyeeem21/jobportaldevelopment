@@ -24,11 +24,13 @@
         }
     }">
     <div class="grid gap-3 lg:grid-cols-[1.4fr_repeat(3,minmax(0,220px))]">
-        <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4">
+        <div data-voice-job-search class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4">
             <i data-lucide="search" class="size-4 text-slate-400"></i>
             <input x-model.debounce.100ms="search" type="search" placeholder="Search job, company, skill or location"
-                class="w-full border-0 bg-transparent p-0 text-sm outline-none focus:ring-0">
-        </label>
+                aria-label="Search jobs" data-speech-input
+                class="w-full min-w-0 border-0 bg-transparent p-0 text-sm outline-none focus:ring-0">
+            <x-job-search-mic />
+        </div>
 
         <select x-model="category" class="min-h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm">
             <option value="">All categories</option>

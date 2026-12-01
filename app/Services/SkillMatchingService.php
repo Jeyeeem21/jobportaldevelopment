@@ -221,25 +221,6 @@ class SkillMatchingService
                 'workSetup',
                 'jobSkills.skill',
             ])
-            ->where(
-                'status',
-                'published'
-            )
-            ->where(
-                'approval_status',
-                'approved'
-            )
-            ->where(function ($query) {
-                $query
-                    ->whereNull(
-                        'application_deadline'
-                    )
-                    ->orWhereDate(
-                        'application_deadline',
-                        '>=',
-                        today()
-                    );
-            })
             ->get();
 
         $jobs = $jobs->map(

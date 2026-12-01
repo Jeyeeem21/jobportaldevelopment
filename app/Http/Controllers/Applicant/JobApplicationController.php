@@ -105,6 +105,9 @@ class JobApplicationController extends Controller
             $user,
             $resume
         ): JobApplication {
+            Job::query()->lockForUpdate()->findOrFail($job->id);
+            $this->ensureJobCanAcceptApplications($job);
+
             $data = [
                 'job_id' => $job->id,
                 'applicant_id' => $user->id,
@@ -157,13 +160,6 @@ class JobApplicationController extends Controller
         abort_unless(
             Job::query()->published()->whereKey($job->id)->exists(),
             404
-        );
-
-        abort_if(
-            $job->application_deadline
-            && $job->application_deadline->endOfDay()->isPast(),
-            422,
-            'The application deadline for this job has already passed.'
         );
 
         abort_if(

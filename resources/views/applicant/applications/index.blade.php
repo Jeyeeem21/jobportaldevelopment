@@ -59,14 +59,22 @@
                                 </span>
                             </td>
 
-                            <td class="px-4 py-5 text-sm text-slate-500">{{ $application->resume?->title ?? 'No resume' }}</td>
+                            <td class="px-4 py-5 text-sm text-slate-500">
+                                @if ($application->resume)
+                                    <a href="{{ route('applications.resumes.view', $application) }}" class="font-semibold text-brand-700 hover:underline">{{ $application->resume->title ?: 'View Resume' }}</a>
+                                @else
+                                    No resume
+                                @endif
+                            </td>
 
                             <td class="px-4 py-5 text-right">
                                 <a href="{{ route('applicant.applications.show', $application) }}" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 hover:border-brand-300 hover:text-brand-600">
                                     View
                                     <i data-lucide="arrow-right" class="size-4"></i>
                                 </a>
-                                <x-delete-action :action="route('applicant.applications.destroy', $application)" message="Are you sure you want to remove this application from your history? Employer and Admin records will be retained." />
+                                @if ($application->status !== 'hired')
+                                    <x-delete-action :action="route('applicant.applications.destroy', $application)" message="Are you sure you want to remove this application from your history? Employer and Admin records will be retained." />
+                                @endif
                             </td>
                         </tr>
                     @endforeach

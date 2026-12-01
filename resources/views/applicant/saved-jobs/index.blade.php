@@ -10,7 +10,7 @@
         <p class="mt-2 text-sm text-slate-500">Review the jobs you saved for later.</p>
     </div>
 
-    <a href="{{ route('jobs.index') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-5 text-sm font-extrabold text-white shadow-lg">
+    <a href="{{ route('applicant.jobs.index') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-5 text-sm font-extrabold text-white shadow-lg">
         <i data-lucide="search" class="size-4"></i>
         Find More Jobs
     </a>

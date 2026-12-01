@@ -8,7 +8,7 @@ use App\Models\ApplicantProfile;
 use App\Models\SiteSetting;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
@@ -22,7 +22,7 @@ class GoogleAuthController extends Controller
             ->redirect();
     }
 
-    public function callback(): RedirectResponse
+    public function callback(Request $request, LoginOtpController $otp): RedirectResponse
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -162,13 +162,7 @@ class GoogleAuthController extends Controller
                 ]);
         }
 
-        Auth::login($user, true);
-        $user->forceFill(['last_login_at' => now()])->save();
-
-        request()->session()->regenerate();
-
-        return redirect()
-            ->intended(route('applicant.dashboard'));
+        return $otp->start($request, $user, true);
     }
 
     private function fillMissingGoogleName(

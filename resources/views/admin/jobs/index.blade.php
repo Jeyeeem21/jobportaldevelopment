@@ -24,6 +24,7 @@
         </form>
         <div class="overflow-x-auto">
             <div data-datatable-wrapper class="overflow-x-auto">
+                <template data-job-table-mic><x-job-search-mic /></template>
                 <table data-local-datatable class="min-w-full">
                     <thead>
                         <tr class="border-b border-slate-200 text-left text-xs uppercase text-slate-400">
@@ -41,7 +42,7 @@
                                 <td class="px-4 py-5"><strong class="block text-sm">{{ $job->title }}</strong><small
                                         class="text-xs text-slate-500">{{ $job->reference_no }}</small></td>
                                 <td class="px-4 py-5">{{ $job->company?->name }}</td>
-                                <td class="px-4 py-5 capitalize">{{ $job->status }}</td>
+                                <td class="px-4 py-5 capitalize">{{ $job->posting_status }}</td>
                                 <td class="px-4 py-5 capitalize">{{ $job->approval_status }}</td>
                                 <td class="px-4 py-5">{{ $job->applications_count }}</td>
                                 <td class="px-4 py-5 text-right"><a href="{{ route('admin.jobs.show', $job) }}"

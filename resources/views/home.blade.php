@@ -25,15 +25,19 @@
                 x-data="{ query: '' }"
                 class="mt-9 max-w-3xl rounded-3xl border border-white/10 bg-navy-950/70 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl"
             >
-                <label class="flex min-h-14 items-center gap-3 rounded-xl bg-white px-4 text-slate-400">
+                <div data-voice-job-search="home-voice-form" class="flex min-h-14 items-center gap-3 rounded-xl bg-white px-4 text-slate-400">
                     <i data-lucide="search" class="size-5 shrink-0"></i>
                     <input
                         x-model.debounce.100ms="query"
                         type="search"
+                        aria-label="Search jobs or companies"
                         placeholder="Search jobs or companies..."
-                        class="w-full border-0 bg-transparent text-sm text-slate-900 outline-none focus:ring-0"
+                        class="w-full min-w-0 border-0 bg-transparent text-sm text-slate-900 outline-none focus:ring-0"
+                        data-speech-input
                     >
-                </label>
+                    <x-job-search-mic />
+                </div>
+                @include('jobs._voice-search-form', ['formId' => 'home-voice-form', 'scope' => null, 'applicant' => false])
 
                 <p class="mt-3 px-1 text-xs text-slate-400">
                     Results appear automatically as you type — jobs and companies are searched together.

@@ -50,7 +50,7 @@ class DashboardController extends Controller
             'company' => $company,
             'totalJobs' => $jobsQuery ? (clone $jobsQuery)->count() : 0,
             'activeJobs' => $jobsQuery
-                ? (clone $jobsQuery)->where('status', 'published')->count()
+                ? (clone $jobsQuery)->withPostingStatus('published')->count()
                 : 0,
             'pendingJobs' => $jobsQuery
                 ? (clone $jobsQuery)->where('approval_status', 'pending')->count()

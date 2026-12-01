@@ -20,7 +20,7 @@ class JobSkillController extends Controller
 
         return view('employer.jobs.skills', [
             'job'=>$job,
-            'skills'=>Skill::where('is_active',true)->orderBy('name')->get(),
+            'skills'=>Skill::query()->availableForJob($job)->orderBy('name')->get(),
         ]);
     }
 

@@ -65,5 +65,6 @@
 
     {{-- Modal must stay outside the main job form. --}}
     @include('admin.jobs._company_modal')
+    <x-job-skill-modal :action="route('admin.jobs.skills.quick-store')" />
 </div>
 @endsection

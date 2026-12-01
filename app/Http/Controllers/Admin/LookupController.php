@@ -8,6 +8,7 @@ use App\Models\EducationLevel;
 use App\Models\ExperienceLevel;
 use App\Models\JobCategory;
 use App\Models\JobType;
+use App\Models\Skill;
 use App\Models\WorkSetup;
 use App\Support\AdminActivity;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,12 @@ use Illuminate\View\View;
 class LookupController extends Controller
 {
     private const LOOKUPS = [
+        'skills' => [
+            'model' => Skill::class,
+            'title' => 'Skills',
+            'singular' => 'Skill',
+            'icon' => 'list-checks',
+        ],
         'job-categories' => [
             'model' => JobCategory::class,
             'title' => 'Job Categories',
@@ -200,6 +207,10 @@ class LookupController extends Controller
         /** @var Model $item */
         $item = $modelClass::query()->findOrFail($id);
         $name = $item->name;
+
+        if ($item instanceof Skill && ($item->jobSkills()->exists() || $item->applicantSkills()->exists())) {
+            return back()->withErrors(['delete' => 'This skill is in use. Deactivate it instead.']);
+        }
 
         try {
             $item->delete();

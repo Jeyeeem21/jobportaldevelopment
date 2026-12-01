@@ -54,6 +54,113 @@ class ApplicationMessagingTest extends TestCase
         ]);
     }
 
+    public function test_lgu_can_update_only_applications_to_its_own_job_posts(): void
+    {
+        $url = route('admin.applications.status', $this->application);
+        $this->actingAs($this->admin)->get('/admin/applications')->assertOk()->assertSee('Messaging Developer');
+        $this->patch($url, ['status' => 'shortlisted'])->assertForbidden();
+
+        $this->application->job->update(['posted_by' => $this->admin->id]);
+        $this->get(route('admin.applications.show', $this->application))->assertOk()->assertSee('Update Application');
+        $this->patch($url, ['status' => 'shortlisted'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('shortlisted', $this->application->fresh()->status);
+        $this->assertDatabaseHas('application_status_histories', [
+            'job_application_id' => $this->application->id,
+            'changed_by' => $this->admin->id,
+            'new_status' => 'shortlisted',
+        ]);
+
+        $this->actingAs($this->makeUser('admin', '-other'))
+            ->patch($url, ['status' => 'hired'])->assertForbidden();
+    }
+
+    public function test_lgu_job_closes_at_scheduled_time_and_can_reopen_with_history(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        $job = $this->application->job;
+        $job->update(['posted_by' => $this->admin->id, 'expires_at' => now()->addMinute()]);
+        $this->get(route('jobs.show', $job))->assertOk();
+        $this->travel(1)->minute();
+        $this->get(route('jobs.show', $job))->assertNotFound();
+        $this->actingAs($this->applicant)->get(route('applicant.jobs.apply.create', $job))->assertNotFound();
+        $this->actingAs($this->admin)->get('/admin/jobs?status=expired')->assertOk()->assertSee($job->title);
+        $this->patch(route('admin.jobs.reopen', $job), ['expires_at' => now()->addDay()->format('Y-m-d\TH:i')])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->get(route('jobs.show', $job))->assertOk();
+        $this->assertNotNull($this->application->fresh());
+    }
+
+    public function test_admin_company_crud_is_scoped_to_company_creator(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.companies.create'))->assertOk();
+        $response = $this->postJson(route('admin.companies.quick-store'), ['name' => 'LGU Company'])->assertCreated();
+        $company = Company::findOrFail($response->json('company.id'));
+        $this->assertSame($this->admin->id, $company->created_by);
+        $this->get(route('admin.companies.edit', $company))->assertOk();
+        $this->put(route('admin.companies.update', $this->application->job->company), ['name' => 'Forbidden'])->assertForbidden();
+        $this->put(route('admin.companies.update', $company), ['name' => 'Updated LGU Company'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Updated LGU Company', $company->fresh()->name);
+        $this->delete(route('admin.companies.destroy', $company))->assertRedirect();
+        $this->assertSoftDeleted($company);
+    }
+
+    public function test_admin_can_manage_skills_without_removing_in_use_skills(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.lookups.index', 'skills'))->assertOk();
+        $this->post(route('admin.lookups.store', 'skills'), ['name' => 'Portal Skill', 'is_active' => true])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $skill = \App\Models\Skill::where('name', 'Portal Skill')->firstOrFail();
+        $url = route('admin.lookups.update', ['skills', $skill->id]);
+        $this->put($url, ['name' => 'Updated Portal Skill', 'is_active' => true])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Updated Portal Skill', $skill->fresh()->name);
+
+        $this->applicant->applicantSkills()->create(['skill_id' => $skill->id, 'proficiency_level' => 'beginner']);
+        $this->delete($url)->assertSessionHasErrors('delete');
+        $this->assertDatabaseHas('skills', ['id' => $skill->id]);
+        $this->applicant->applicantSkills()->delete();
+        $this->delete($url)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseMissing('skills', ['id' => $skill->id]);
+    }
+
+    public function test_submitted_resume_preview_uses_application_permissions(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('submitted-resume.pdf', '%PDF-1.4 test');
+        $resume = $this->applicant->resumes()->create([
+            'title' => 'Submitted Resume', 'file_name' => 'submitted-resume.pdf', 'file_path' => 'submitted-resume.pdf',
+        ]);
+        $this->application->update(['resume_id' => $resume->id]);
+        $viewUrl = route('applications.resumes.view', $this->application);
+        $previewUrl = route('applications.resumes.preview', $this->application);
+        $this->get($viewUrl)->assertRedirect(route('login'));
+
+        foreach ([
+            [$this->applicant, 'applicant.applications.show'],
+            [$this->employer, 'employer.applicants.show'],
+            [$this->admin, 'admin.applications.show'],
+        ] as [$viewer, $applicationRoute]) {
+            $this->actingAs($viewer)->get(route($applicationRoute, $this->application))->assertOk()->assertSee($viewUrl, false);
+            $this->get($viewUrl)->assertOk()->assertSee($previewUrl, false);
+            $response = $this->get($previewUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('inline;', $response->headers->get('Content-Disposition'));
+        }
+
+        foreach ([$this->makeUser('applicant', '-outside'), $this->makeUser('employer', '-outside')] as $outsider) {
+            $this->actingAs($outsider)->get($viewUrl)->assertForbidden();
+            $this->get($previewUrl)->assertForbidden();
+        }
+    }
+
+    public function test_applicant_cannot_delete_a_hired_application(): void
+    {
+        $this->application->update(['status' => 'hired']);
+        $this->actingAs($this->applicant)->get(route('applicant.applications.index'))
+            ->assertOk()->assertSee('Hired')->assertDontSee('data-confirm-delete', false);
+        $this->delete(route('applicant.applications.destroy', $this->application))->assertUnprocessable();
+        $this->assertNull($this->application->fresh()->applicant_deleted_at);
+    }
+
     public function test_all_three_roles_can_converse_and_read_notifications(): void
     {
         foreach ([$this->applicant, $this->employer, $this->admin] as $sender) {

@@ -37,7 +37,9 @@
 
     @if ($jobs->isNotEmpty())
         <div class="overflow-x-auto">
-            <div data-datatable-wrapper class="overflow-x-auto"><table data-local-datatable class="min-w-full">
+            <div data-datatable-wrapper class="overflow-x-auto">
+                <template data-job-table-mic><x-job-search-mic /></template>
+                <table data-local-datatable class="min-w-full">
                 <thead>
                     <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400">
                         <th class="px-4 py-4">Job</th>
@@ -55,14 +57,14 @@
                                 <strong class="block text-sm">{{ $job->title }}</strong>
                                 <small class="text-xs text-slate-500">{{ $job->reference_no }}</small>
                             </td>
-                            <td class="px-4 py-5"><span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold capitalize text-blue-700">{{ $job->status }}</span></td>
+                            <td class="px-4 py-5"><span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold capitalize text-blue-700">{{ $job->posting_status }}</span></td>
                             <td class="px-4 py-5"><span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold capitalize text-brand-700">{{ $job->approval_status }}</span></td>
                             <td class="px-4 py-5 text-sm font-bold">{{ $job->applications_count }}</td>
                             <td class="px-4 py-5 text-sm text-slate-500">{{ $job->published_at?->format('M d, Y') ?? 'Not published' }}</td>
                             <td class="px-4 py-5 text-right">
                                 <a href="{{ route('employer.jobs.show', $job) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600 hover:border-brand-300 hover:text-brand-600">View</a>
-                                @if($job->approval_status === 'rejected')
-                                    <x-delete-action :action="route('employer.jobs.destroy', $job)" message="Are you sure you want to delete this rejected job? Existing application history will be retained." />
+                                @if($job->approval_status === 'rejected' || in_array($job->posting_status, ['closed', 'expired'], true))
+                                    <x-delete-action :action="route('employer.jobs.destroy', $job)" message="Are you sure you want to delete this job? Existing application history will be retained." />
                                 @endif
                             </td>
                         </tr>

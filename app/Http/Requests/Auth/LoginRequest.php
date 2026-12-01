@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use App\Models\SiteSetting;
+use App\Models\User;
 
 class LoginRequest extends FormRequest
 {
@@ -26,7 +27,7 @@ class LoginRequest extends FormRequest
         ];
     }
 
-    public function authenticate(): void
+    public function authenticate(): User
     {
         $this->ensureIsNotRateLimited();
 
@@ -36,7 +37,7 @@ class LoginRequest extends FormRequest
             'status' => 'active',
         ];
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        if (! Auth::guard('web')->validate($credentials)) {
             RateLimiter::hit($this->throttleKey(), max(60, (int) SiteSetting::getValue('login_lockout_minutes', 1) * 60));
 
             throw ValidationException::withMessages([
@@ -45,6 +46,8 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        return Auth::guard('web')->getLastAttempted();
     }
 
     private function ensureIsNotRateLimited(): void

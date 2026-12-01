@@ -4,6 +4,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Applicant\JobController as ApplicantJobController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Public\CategoryController;
@@ -35,7 +36,6 @@ use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\LookupController;
-use App\Http\Controllers\Admin\QuickCompanyController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Applicant\JobApplicationController;
 use App\Http\Controllers\Auth\ForgotPasswordOtpController;
@@ -101,6 +101,9 @@ Route::get('/privacy', [ResourceController::class, 'privacy'])->name('privacy');
 Route::get('/jobs', [JobController::class, 'index'])
     ->name('jobs.index');
 
+Route::post('/jobs/voice-search', [JobController::class, 'voiceSearch'])
+    ->name('jobs.voice-search');
+
 Route::get('/jobs/featured', [JobController::class, 'featured'])
     ->name('jobs.featured');
 
@@ -160,6 +163,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:login')
         ->name('login.store');
+    Route::get('/login/verify', [LoginOtpController::class, 'show'])->name('login.otp');
+    Route::post('/login/verify', [LoginOtpController::class, 'verify'])
+        ->middleware('throttle:10,1')->name('login.otp.verify');
+    Route::post('/login/verify/resend', [LoginOtpController::class, 'resend'])
+        ->middleware('throttle:10,1')->name('login.otp.resend');
 
     Route::get('/register', [RegisteredUserController::class, 'create'])
         ->name('register');
@@ -182,6 +190,10 @@ Route::middleware('auth')->group(function () {
         ->name('talents.resumes.download');
     Route::get('/application-resumes/{application}/download', [ResumeDownloadController::class, 'application'])
         ->name('applications.resumes.download');
+    Route::get('/application-resumes/{application}/view', [ResumeDownloadController::class, 'viewApplication'])
+        ->name('applications.resumes.view');
+    Route::get('/application-resumes/{application}/preview', [ResumeDownloadController::class, 'previewApplication'])
+        ->name('applications.resumes.preview');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
@@ -211,13 +223,17 @@ Route::middleware('auth')->group(function () {
             Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
             Route::get('/companies', [AdminCompanyController::class, 'index'])->name('companies.index');
+            Route::get('/companies/create', [AdminCompanyController::class, 'create'])->name('companies.create');
+            Route::post('/companies', [AdminCompanyController::class, 'store'])->name('companies.store');
+            Route::get('/companies/{company}/edit', [AdminCompanyController::class, 'edit'])->name('companies.edit');
+            Route::put('/companies/{company}', [AdminCompanyController::class, 'update'])->name('companies.update');
             Route::get('/companies/{company}', [AdminCompanyController::class, 'show'])->name('companies.show');
             Route::patch('/companies/{company}/status', [AdminCompanyController::class, 'updateStatus'])->name('companies.status');
             Route::delete('/companies/{company}', [AdminCompanyController::class, 'destroy'])->name('companies.destroy');
 
             Route::post(
                 'companies/quick-store',
-                [QuickCompanyController::class, 'store']
+                [AdminCompanyController::class, 'store']
             )->name('companies.quick-store');
 
             Route::get(
@@ -236,6 +252,8 @@ Route::middleware('auth')->group(function () {
                 '/jobs',
                 [JobCreateController::class, 'store']
             )->name('jobs.store');
+            Route::post('/jobs/skills/quick-store', \App\Http\Controllers\JobSkillCatalogController::class)
+                ->middleware('throttle:20,1')->name('jobs.skills.quick-store');
 
 
             Route::get(
@@ -250,8 +268,10 @@ Route::middleware('auth')->group(function () {
             )->name('jobs.approval');
 
             Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
+            Route::patch('/jobs/{job}/reopen', [AdminJobController::class, 'reopen'])->name('jobs.reopen');
             Route::delete('/jobs/{job}', [AdminJobController::class, 'destroy'])->name('jobs.destroy');
             Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
+            Route::patch('/applications/{application}/status', [AdminApplicationController::class, 'updateStatus'])->name('applications.status');
 
             Route::get('/settings/{group}', [AdminSettingController::class, 'edit'])->name('settings.edit');
             Route::put('/settings/{group}', [AdminSettingController::class, 'update'])->name('settings.update');
@@ -311,6 +331,8 @@ Route::middleware('auth')->group(function () {
                 ->name('company.save');
 
             Route::resource('jobs', EmployerJobController::class);
+            Route::post('/jobs/skills/quick-store', \App\Http\Controllers\JobSkillCatalogController::class)
+                ->middleware('throttle:20,1')->name('jobs.skills.quick-store');
 
             Route::get('/applicants', [ApplicantController::class, 'index'])
                 ->name('applicants.index');
@@ -342,6 +364,9 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/jobs', [ApplicantJobController::class, 'index'])
                 ->name('jobs.index');
+
+            Route::post('/jobs/voice-search', [JobController::class, 'voiceSearch'])
+                ->name('jobs.voice-search');
 
             Route::get('/profile', [ProfileController::class, 'edit'])
                 ->name('profile.edit');

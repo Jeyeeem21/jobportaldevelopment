@@ -45,6 +45,11 @@
                     {{ $job->salary_display }}
                 </span>
             </div>
+            <dl class="mt-5 grid gap-3 text-sm sm:grid-cols-3">
+                <div><dt class="text-slate-500">Status</dt><dd class="font-bold capitalize">{{ $job->posting_status }}</dd></div>
+                <div><dt class="text-slate-500">Closes ({{ config('app.timezone') }})</dt><dd class="font-bold">{{ $job->closes_at?->format('M d, Y g:i A') ?? 'Not specified' }}</dd></div>
+                <div><dt class="text-slate-500">Gender Requirement</dt><dd class="font-bold">{{ ucfirst($job->gender_requirement ?? 'No preference') }}</dd></div>
+            </dl>
         </section>
 
 
@@ -74,7 +79,22 @@
 
 
     {{-- APPROVAL PANEL --}}
-    <aside>
+    <aside class="space-y-5">
+        @if ($job->posted_by === auth()->id() && in_array($job->posting_status, ['closed', 'expired'], true))
+            <section class="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                @if ($job->approval_status === 'approved')
+                    <form method="POST" action="{{ route('admin.jobs.reopen', $job) }}" class="space-y-3">
+                        @csrf
+                        @method('PATCH')
+                        <label class="block text-sm font-bold">New Closing Date and Time ({{ config('app.timezone') }})
+                            <input type="datetime-local" name="expires_at" value="{{ old('expires_at') }}" required class="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3">
+                        </label>
+                        <button class="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white">Reopen Job</button>
+                    </form>
+                @endif
+                <x-delete-action :action="route('admin.jobs.destroy', $job)" message="Delete this job? Existing application history will be retained." />
+            </section>
+        @endif
         <form
             action="{{ route('admin.jobs.approval', $job) }}"
             method="POST"

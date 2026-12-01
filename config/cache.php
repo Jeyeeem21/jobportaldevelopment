@@ -17,6 +17,8 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
 
+    'local_login_otp_preview' => env('LOCAL_LOGIN_OTP_PREVIEW', false),
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores

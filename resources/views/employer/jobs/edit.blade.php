@@ -10,4 +10,5 @@
     @method('PUT')
     @include('employer.jobs._form')
 </form>
+<x-job-skill-modal :action="route('employer.jobs.skills.quick-store')" />
 @endsection
