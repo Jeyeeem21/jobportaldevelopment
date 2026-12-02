@@ -179,6 +179,10 @@ class PortalAuditTest extends TestCase
             ->assertOk()->assertSee('aria-haspopup="dialog"', false)
             ->assertSee('Set up your company profile before posting a job.');
 
+        $this->get('/employer/jobs')->assertOk()
+            ->assertSee('x-init="$el.showModal()"', false)
+            ->assertSee('Set up your company profile before posting a job.');
+
         $this->get(route('employer.jobs.create'))->assertRedirect(route('employer.dashboard'))
             ->assertSessionHas('showJobPostingSetup');
         $this->get(route('employer.dashboard'))->assertOk()

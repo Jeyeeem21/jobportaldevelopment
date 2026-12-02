@@ -1,3 +1,5 @@
+@props(['openOnLoad' => false])
+
 @php($setupMessage = auth()->user()->jobPostingSetupMessage())
 
 @if ($setupMessage)
@@ -8,7 +10,7 @@
         </a>
 
         <dialog x-ref="setupDialog" aria-label="Company setup required"
-            @if (request()->routeIs('employer.dashboard') && session('showJobPostingSetup'))
+            @if ($openOnLoad || (request()->routeIs('employer.dashboard') && session('showJobPostingSetup')))
                 x-init="$el.showModal()"
             @endif
             class="m-auto w-[calc(100%_-_2rem)] max-w-md rounded-2xl bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-950/60">

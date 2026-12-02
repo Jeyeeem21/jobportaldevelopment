@@ -23,9 +23,9 @@ class JobController extends Controller
 {
     public function index(Request $request): View
     {
-        $company = $this->company($request);
+        $company = $request->user()->employerProfile?->company;
 
-        $jobs = $company->jobs()
+        $jobs = $company?->jobs()
             ->with(['category', 'jobType', 'workSetup'])
             ->withCount('applications')
             ->when($request->filled('status'), function ($query) use ($request) {
@@ -35,7 +35,7 @@ class JobController extends Controller
                 $query->where('approval_status', $request->approval_status);
             })
             ->orderBy('title')
-            ->get();
+            ->get() ?? collect();
 
         return view('employer.jobs.index', compact('company', 'jobs'));
     }
