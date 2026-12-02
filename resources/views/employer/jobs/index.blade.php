@@ -10,10 +10,10 @@
         <p class="mt-2 text-sm text-slate-500">Create, publish, and monitor your company’s job openings.</p>
     </div>
 
-    <a href="{{ route('employer.jobs.create') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-5 text-sm font-extrabold text-white shadow-lg">
+    <x-employer.post-job-link class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-5 text-sm font-extrabold text-white shadow-lg">
         <i data-lucide="plus" class="size-4"></i>
         Create Job
-    </a>
+    </x-employer.post-job-link>
 </div>
 
 <section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

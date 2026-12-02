@@ -173,6 +173,18 @@ class PortalAuditTest extends TestCase
         $this->assertAuthenticatedAs($employer);
     }
 
+    public function test_employer_without_company_sees_job_posting_setup_dialog(): void
+    {
+        $this->actingAs($this->user('employer'))->get(route('employer.dashboard'))
+            ->assertOk()->assertSee('aria-haspopup="dialog"', false)
+            ->assertSee('Set up your company profile before posting a job.');
+
+        $this->get(route('employer.jobs.create'))->assertRedirect(route('employer.dashboard'))
+            ->assertSessionHas('showJobPostingSetup');
+        $this->get(route('employer.dashboard'))->assertOk()
+            ->assertSee('x-init="$el.showModal()"', false);
+    }
+
     public function test_settings_defaults_and_updates_are_not_stale(): void
     {
         $this->assertSame('First default', SiteSetting::getValue('missing', 'First default'));
@@ -614,7 +626,10 @@ class PortalAuditTest extends TestCase
             'name' => 'Workflow Company', 'description' => 'Hiring company', 'position' => 'Hiring Manager',
         ])->assertSessionHasNoErrors()->assertRedirect();
         $company = Company::where('name', 'Workflow Company')->firstOrFail();
-        $this->get('/employer/jobs/create')->assertForbidden();
+        $this->get('/employer/jobs/create')->assertRedirect(route('employer.dashboard'))->assertSessionHas('showJobPostingSetup');
+        $this->get(route('employer.dashboard'))->assertOk()
+            ->assertSee('An administrator must verify your company profile before you can post a job.')
+            ->assertSee('x-init="$el.showModal()"', false);
         $this->postJson(route('employer.jobs.skills.quick-store'), ['name' => 'Workflow Skill'])->assertForbidden();
         $this->actingAs($admin)->patch('/admin/companies/'.$company->id.'/status', [
             'verification_status' => 'verified', 'status' => 'active',

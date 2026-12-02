@@ -47,6 +47,21 @@ class User extends Authenticatable
         return $this->hasOne(ApplicantProfile::class);
     }
 
+    public function jobPostingSetupMessage(): ?string
+    {
+        $company = $this->employerProfile?->company;
+
+        if (! $company) {
+            return 'Set up your company profile before posting a job.';
+        }
+
+        if (SiteSetting::getValue('require_company_verification', true) && $company->verification_status !== 'verified') {
+            return 'An administrator must verify your company profile before you can post a job.';
+        }
+
+        return null;
+    }
+
     public function employerProfile(): HasOne
     {
         return $this->hasOne(EmployerProfile::class);

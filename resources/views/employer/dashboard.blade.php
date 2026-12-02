@@ -17,10 +17,10 @@
                 </p>
 
                 <div class="mt-6 flex flex-wrap gap-3">
-                    <a href="{{ route('employer.jobs.create') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-fuchsia-500 px-5 text-sm font-extrabold">
+                    <x-employer.post-job-link class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-fuchsia-500 px-5 text-sm font-extrabold">
                         <i data-lucide="plus" class="size-4"></i>
                         Post a Job
-                    </a>
+                    </x-employer.post-job-link>
                     <a href="{{ route('employer.applicants.index') }}" class="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 text-sm font-extrabold backdrop-blur">
                         Review Applicants
                         <i data-lucide="users-round" class="size-4"></i>
@@ -35,6 +35,9 @@
                     Set Up Company Profile
                     <i data-lucide="arrow-right" class="size-4"></i>
                 </a>
+                <x-employer.post-job-link class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 text-sm font-extrabold">
+                    <i data-lucide="plus" class="size-4"></i> Post a Job
+                </x-employer.post-job-link>
             @endif
         </div>
 

@@ -40,11 +40,16 @@ class JobController extends Controller
         return view('employer.jobs.index', compact('company', 'jobs'));
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
-        $company = $this->company($request);
+        $message = $request->user()->jobPostingSetupMessage();
+
+        if ($message) {
+            return redirect()->route('employer.dashboard')->with('showJobPostingSetup', true);
+        }
+
         abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
-        abort_if(SiteSetting::getValue('require_company_verification', true) && $this->company($request)->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
+        $company = $this->company($request);
 
         return view('employer.jobs.create', array_merge(
             ['company' => $company, 'job' => new Job()],
@@ -56,7 +61,7 @@ class JobController extends Controller
     {
         $company = $this->company($request);
         abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
-        abort_if(SiteSetting::getValue('require_company_verification', true) && $this->company($request)->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
+        abort_if(SiteSetting::getValue('require_company_verification', true) && $company->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
         $seminarRequirement = $this->validateSeminarRequirement($request);
 
         $job = DB::transaction(function () use ($request, $company, $seminarRequirement): Job {
