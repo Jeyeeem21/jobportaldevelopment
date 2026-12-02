@@ -19,7 +19,11 @@ class ApplicantController extends Controller
 
     public function index(Request $request): View
     {
-        $company = $this->company($request);
+        $company = $request->user()->employerProfile?->company;
+
+        if (! $company) {
+            return view('employer.applicants.index', ['company' => null]);
+        }
 
         $applications = JobApplication::query()
             ->whereNull('employer_deleted_at')
@@ -126,22 +130,6 @@ class ApplicantController extends Controller
         abort_unless($application->status === 'rejected', 422, 'Only rejected applications can be removed.');
         $application->forceFill(['employer_deleted_at' => now()])->save();
         return redirect()->route('employer.applicants.index')->with('success', 'Rejected application removed from your list.');
-    }
-
-    private function company(Request $request)
-    {
-        $company = $request
-            ->user()
-            ->employerProfile
-            ?->company;
-
-        abort_unless(
-            $company,
-            403,
-            'Please complete your company profile first.'
-        );
-
-        return $company;
     }
 
     private function authorizeApplication(

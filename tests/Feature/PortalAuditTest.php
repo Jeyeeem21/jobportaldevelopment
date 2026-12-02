@@ -189,6 +189,15 @@ class PortalAuditTest extends TestCase
             ->assertSee('x-init="$el.showModal()"', false);
     }
 
+    public function test_employer_without_company_sees_applicant_setup_dialog(): void
+    {
+        $this->actingAs($this->user('employer'))->get('/employer/applicants')
+            ->assertOk()
+            ->assertSee('x-init="$el.showModal()"', false)
+            ->assertSee('Set up your company profile before reviewing applicants.')
+            ->assertDontSee('All job posts');
+    }
+
     public function test_settings_defaults_and_updates_are_not_stale(): void
     {
         $this->assertSame('First default', SiteSetting::getValue('missing', 'First default'));
@@ -229,6 +238,16 @@ class PortalAuditTest extends TestCase
         $this->get('/')->assertSee('category=audit-category', false);
         $this->actingAs($applicant);
         $this->post('/applicant/skills', ['skill_id' => $skill->id, 'proficiency_level' => 'advanced', 'years_experience' => 2])->assertSessionHasNoErrors()->assertRedirect();
+        $jobUrl = route('jobs.show', $job->slug);
+        $this->get($jobUrl)->assertOk()->assertSee('aria-haspopup="dialog"', false);
+        $this->get(route('applicant.jobs.apply.create', $job))
+            ->assertRedirect($jobUrl)->assertSessionHas('showApplicationSetup');
+        $this->get($jobUrl)->assertOk()
+            ->assertSee('Complete at least 80% of your applicant profile before applying.')
+            ->assertSee('x-init="$el.showModal()"', false);
+        $this->post(route('applicant.jobs.apply.store', $job), ['resume_id' => $resume->id, 'confirmation' => 1])
+            ->assertRedirect($jobUrl)->assertSessionHas('showApplicationSetup');
+        $this->assertFalse($applicant->applications()->exists());
         $profileData = [
             'first_name' => 'Audit', 'last_name' => 'Applicant', 'phone' => '09123456789',
             'headline' => 'Applicant headline', 'professional_summary' => 'Applicant about information',
