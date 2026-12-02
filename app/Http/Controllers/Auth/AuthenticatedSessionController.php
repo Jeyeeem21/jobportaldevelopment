@@ -18,7 +18,19 @@ class AuthenticatedSessionController extends Controller
 
     public function store(LoginRequest $request, LoginOtpController $otp): RedirectResponse
     {
-        return $otp->start($request, $request->authenticate(), $request->boolean('remember'));
+        $user = $request->authenticate();
+        $remember = $request->boolean('remember');
+
+        if (! $user->isAdmin()) {
+            return $otp->start($request, $user, $remember);
+        }
+
+        $request->session()->forget('login_challenge');
+        Auth::guard('web')->login($user, $remember);
+        $request->session()->regenerate(true);
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        return redirect()->intended(route('admin.dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse

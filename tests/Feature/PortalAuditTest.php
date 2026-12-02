@@ -155,9 +155,22 @@ class PortalAuditTest extends TestCase
         $this->get('/')->assertStatus(503);
         $this->get('/login')->assertOk();
         $admin = $this->user('admin');
-        $this->post('/login', ['email' => $admin->email, 'password' => 'TestPassword!123'])->assertRedirect(route('login.otp'));
-        $this->verifyLatestLoginCode('/admin/dashboard');
+        $this->post('/login', ['email' => $admin->email, 'password' => 'TestPassword!123'])->assertRedirect('/admin/dashboard');
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+        $this->assertNotNull($admin->fresh()->last_login_at);
         $this->get('/admin/dashboard')->assertOk();
+    }
+
+    public function test_employer_login_still_requires_email_otp(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $employer = $this->user('employer');
+
+        $this->post('/login', ['email' => $employer->email, 'password' => 'TestPassword!123'])
+            ->assertRedirect(route('login.otp'));
+        $this->assertNull($employer->fresh()->last_login_at);
+        $this->verifyLatestLoginCode('/employer/dashboard');
+        $this->assertAuthenticatedAs($employer);
     }
 
     public function test_settings_defaults_and_updates_are_not_stale(): void
