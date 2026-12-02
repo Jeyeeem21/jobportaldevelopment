@@ -8,7 +8,7 @@
             <h2 class="font-display text-2xl font-extrabold">{{ $application->job?->title ?? 'Unavailable job' }}</h2>
             <p class="mt-2 break-words text-sm text-slate-500">{{ $application->applicant?->full_name ?? 'Former applicant' }} · {{ $application->job?->company?->name ?? 'Unavailable company' }}</p>
             <p class="mt-2 text-xs font-semibold text-brand-600">{{ $application->application_no }} · {{ ucwords(str_replace('_', ' ', $application->status)) }}</p>
-            <p class="mt-3 text-xs leading-5 text-slate-500">Visible to this applicant, this company's hiring team, and administrators.</p>
+            <p class="mt-3 text-xs leading-5 text-slate-500">Only conversation participants can read these messages.</p>
         </div>
         <div class="space-y-5 p-5 sm:p-7" aria-label="Conversation history">
             @forelse($messages->getCollection()->reverse() as $message)

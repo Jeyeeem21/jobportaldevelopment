@@ -33,6 +33,11 @@ class SiteSetting extends Model
         };
     }
 
+    public static function otpEnabled(string $flow): bool
+    {
+        return (bool) (static::getValue($flow.'_otp_enabled') ?? static::getValue('account_otp_enabled', true));
+    }
+
     public static function putValue(
         string $key,
         mixed $value,

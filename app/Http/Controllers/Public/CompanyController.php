@@ -15,16 +15,7 @@ class CompanyController extends Controller
     {
         $companies = Company::query()
             ->withCount([
-                'jobs as active_jobs_count' => function ($query) {
-                    $query
-                        ->where('status', 'published')
-                        ->where('approval_status', 'approved')
-                        ->where(function ($subQuery) {
-                            $subQuery
-                                ->whereNull('expires_at')
-                                ->orWhere('expires_at', '>=', now());
-                        });
-                },
+                'jobs as active_jobs_count' => fn ($query) => $query->published(),
             ])
             ->where('status', 'active')
 

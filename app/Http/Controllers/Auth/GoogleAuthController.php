@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\ApplicantProfile;
 use App\Models\SiteSetting;
+use App\Support\PortalSignIn;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
@@ -22,7 +23,7 @@ class GoogleAuthController extends Controller
             ->redirect();
     }
 
-    public function callback(): RedirectResponse
+    public function callback(Request $request, LoginOtpController $otp): RedirectResponse
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -45,6 +46,12 @@ class GoogleAuthController extends Controller
                 ->withErrors([
                     'google' => 'Google did not return the required account information.',
                 ]);
+        }
+
+        if (($googleUser->getRaw()['email_verified'] ?? false) !== true) {
+            return redirect()->route('login')->withErrors([
+                'google' => 'Verify your email with Google before signing in.',
+            ]);
         }
 
         $user = DB::transaction(function () use (
@@ -86,6 +93,14 @@ class GoogleAuthController extends Controller
              * Existing applicant: link Google ID if not yet linked.
              */
             if ($user) {
+                if ($user->needsRegistrationOtp()) {
+                    if ($user->google_id !== $googleId) {
+                        throw ValidationException::withMessages(['google' => 'Sign in with your password and finish verifying your email first.']);
+                    }
+
+                    return $user;
+                }
+
                 if (
                     $user->google_id
                     && $user->google_id !== $googleId
@@ -125,6 +140,7 @@ class GoogleAuthController extends Controller
                 $googleUser->getName()
             );
 
+            $requiresRegistrationOtp = SiteSetting::otpEnabled('registration');
             $user = User::create([
                 'first_name' => $firstName,
                 'middle_name' => null,
@@ -137,9 +153,9 @@ class GoogleAuthController extends Controller
 
                 'phone' => null,
                 'role' => 'applicant',
-                'status' => 'active',
+                'status' => $requiresRegistrationOtp ? 'pending' : 'active',
                 'google_id' => $googleId,
-                'email_verified_at' => now(),
+                'email_verified_at' => $requiresRegistrationOtp ? null : now(),
             ]);
 
             ApplicantProfile::create([
@@ -154,6 +170,10 @@ class GoogleAuthController extends Controller
         /*
          * Do not allow Google OAuth to bypass account suspension/inactivity.
          */
+        if ($user->needsRegistrationOtp()) {
+            return $otp->start($request, $user, true);
+        }
+
         if ($user->status !== 'active') {
             return redirect()
                 ->route('login')
@@ -162,13 +182,9 @@ class GoogleAuthController extends Controller
                 ]);
         }
 
-        Auth::login($user, true);
-        $user->forceFill(['last_login_at' => now()])->save();
-
-        request()->session()->regenerate();
-
-        return redirect()
-            ->intended(route('applicant.dashboard'));
+        return ! $user->wasRecentlyCreated && SiteSetting::otpEnabled('login')
+            ? $otp->start($request, $user, true)
+            : PortalSignIn::complete($request, $user, true);
     }
 
     private function fillMissingGoogleName(

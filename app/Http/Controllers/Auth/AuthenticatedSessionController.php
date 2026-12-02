@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\SiteSetting;
+use App\Support\PortalSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,15 +18,16 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, LoginOtpController $otp): RedirectResponse
     {
-        $request->authenticate();
-        $request->session()->regenerate();
+        $user = $request->authenticate();
+        $remember = $request->boolean('remember');
 
-        $user = $request->user();
-        $user->forceFill(['last_login_at' => now()])->save();
+        if ($user->needsRegistrationOtp() || (! $user->isAdmin() && SiteSetting::otpEnabled('login'))) {
+            return $otp->start($request, $user, $remember);
+        }
 
-        return redirect()->intended($this->dashboardRoute($user->role));
+        return PortalSignIn::complete($request, $user, $remember);
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -37,14 +40,5 @@ class AuthenticatedSessionController extends Controller
         return redirect()
             ->route('home')
             ->with('success', 'You have been logged out successfully.');
-    }
-
-    private function dashboardRoute(string $role): string
-    {
-        return match ($role) {
-            'admin' => route('admin.dashboard'),
-            'employer' => route('employer.dashboard'),
-            default => route('applicant.dashboard'),
-        };
     }
 }

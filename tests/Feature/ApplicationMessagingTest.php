@@ -54,29 +54,157 @@ class ApplicationMessagingTest extends TestCase
         ]);
     }
 
-    public function test_all_three_roles_can_converse_and_read_notifications(): void
+    public function test_lgu_can_update_only_applications_to_its_own_job_posts(): void
     {
-        foreach ([$this->applicant, $this->employer, $this->admin] as $sender) {
-            $this->actingAs($sender)->get('/messages')->assertOk()->assertSee('Messaging Developer');
-            $this->post(route('messages.store', $this->application), ['body' => 'Reply from '.$sender->role])
-                ->assertSessionHasNoErrors()->assertRedirect(route('messages.show', $this->application));
+        $url = route('admin.applications.status', $this->application);
+        $this->actingAs($this->admin)->get('/admin/applications')->assertOk()->assertSee('Messaging Developer');
+        $this->patch($url, ['status' => 'shortlisted'])->assertForbidden();
+
+        $this->application->job->update(['posted_by' => $this->admin->id]);
+        $this->get(route('admin.applications.show', $this->application))->assertOk()->assertSee('Update Application');
+        $this->patch($url, ['status' => 'shortlisted'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('shortlisted', $this->application->fresh()->status);
+        $this->assertDatabaseHas('application_status_histories', [
+            'job_application_id' => $this->application->id,
+            'changed_by' => $this->admin->id,
+            'new_status' => 'shortlisted',
+        ]);
+
+        $this->actingAs($this->makeUser('admin', '-other'))
+            ->patch($url, ['status' => 'hired'])->assertForbidden();
+    }
+
+    public function test_lgu_job_closes_at_scheduled_time_and_can_reopen_with_history(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        $job = $this->application->job;
+        $job->update(['posted_by' => $this->admin->id, 'expires_at' => now()->addMinute()]);
+        $this->get(route('jobs.show', $job))->assertOk();
+        $this->travel(1)->minute();
+        $this->get(route('jobs.show', $job))->assertNotFound();
+        $this->actingAs($this->applicant)->get(route('applicant.jobs.apply.create', $job))->assertNotFound();
+        $this->actingAs($this->admin)->get('/admin/jobs?status=expired')->assertOk()->assertSee($job->title);
+        $this->patch(route('admin.jobs.reopen', $job), ['expires_at' => now()->addDay()->format('Y-m-d\TH:i')])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->get(route('jobs.show', $job))->assertOk();
+        $this->assertNotNull($this->application->fresh());
+    }
+
+    public function test_admin_company_crud_is_scoped_to_company_creator(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.companies.create'))->assertOk();
+        $response = $this->postJson(route('admin.companies.quick-store'), ['name' => 'LGU Company'])->assertCreated();
+        $company = Company::findOrFail($response->json('company.id'));
+        $this->assertSame($this->admin->id, $company->created_by);
+        $this->get(route('admin.companies.edit', $company))->assertOk();
+        $this->put(route('admin.companies.update', $this->application->job->company), ['name' => 'Forbidden'])->assertForbidden();
+        $this->put(route('admin.companies.update', $company), ['name' => 'Updated LGU Company'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Updated LGU Company', $company->fresh()->name);
+        $this->delete(route('admin.companies.destroy', $company))->assertRedirect();
+        $this->assertSoftDeleted($company);
+    }
+
+    public function test_admin_can_manage_skills_without_removing_in_use_skills(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.lookups.index', 'skills'))->assertOk();
+        $this->post(route('admin.lookups.store', 'skills'), ['name' => 'Portal Skill', 'is_active' => true])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $skill = \App\Models\Skill::where('name', 'Portal Skill')->firstOrFail();
+        $url = route('admin.lookups.update', ['skills', $skill->id]);
+        $this->put($url, ['name' => 'Updated Portal Skill', 'is_active' => true])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('Updated Portal Skill', $skill->fresh()->name);
+
+        $this->applicant->applicantSkills()->create(['skill_id' => $skill->id, 'proficiency_level' => 'beginner']);
+        $this->delete($url)->assertSessionHasErrors('delete');
+        $this->assertDatabaseHas('skills', ['id' => $skill->id]);
+        $this->applicant->applicantSkills()->delete();
+        $this->delete($url)->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertDatabaseMissing('skills', ['id' => $skill->id]);
+    }
+
+    public function test_submitted_resume_preview_uses_application_permissions(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('submitted-resume.pdf', '%PDF-1.4 test');
+        $resume = $this->applicant->resumes()->create([
+            'title' => 'Submitted Resume', 'file_name' => 'submitted-resume.pdf', 'file_path' => 'submitted-resume.pdf',
+        ]);
+        $this->application->update(['resume_id' => $resume->id]);
+        $viewUrl = route('applications.resumes.view', $this->application);
+        $previewUrl = route('applications.resumes.preview', $this->application);
+        $this->get($viewUrl)->assertRedirect(route('login'));
+
+        foreach ([
+            [$this->applicant, 'applicant.applications.show'],
+            [$this->employer, 'employer.applicants.show'],
+            [$this->admin, 'admin.applications.show'],
+        ] as [$viewer, $applicationRoute]) {
+            $this->actingAs($viewer)->get(route($applicationRoute, $this->application))->assertOk()->assertSee($viewUrl, false);
+            $this->get($viewUrl)->assertOk()->assertSee($previewUrl, false);
+            $response = $this->get($previewUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->assertStringStartsWith('inline;', $response->headers->get('Content-Disposition'));
         }
-        $this->assertSame(3, $this->application->messages()->count());
-        foreach ([$this->applicant, $this->employer, $this->admin] as $reader) {
-            $this->actingAs($reader)->get(route('messages.show', $this->application))->assertOk()
-                ->assertSee('Reply from applicant')->assertSee('Reply from employer')->assertSee('Reply from admin');
-            $notification = $reader->notifications()->firstOrFail();
-            $this->post(route('notifications.read', $notification->id))->assertRedirect(route('messages.show', $this->application));
-            $this->assertNotNull($notification->fresh()->read_at);
-            if (getenv('PORTAL_AUDIT_EXPORT')) {
-                $directory = storage_path('app/audit-preview');
-                if (! is_dir($directory)) mkdir($directory, 0755, true);
-                foreach (['messages' => route('messages.show', $this->application), 'inbox' => route('messages.index')] as $name => $url) {
-                    $html = $this->get($url)->assertOk()->getContent();
-                    file_put_contents($directory.'/'.$name.'-'.$reader->role.'.html', str_replace('http://localhost/build/', '/build/', $html));
-                }
-            }
+
+        foreach ([$this->makeUser('applicant', '-outside'), $this->makeUser('employer', '-outside')] as $outsider) {
+            $this->actingAs($outsider)->get($viewUrl)->assertForbidden();
+            $this->get($previewUrl)->assertForbidden();
         }
+    }
+
+    public function test_applicant_cannot_delete_a_hired_application(): void
+    {
+        $this->application->update(['status' => 'hired']);
+        $this->actingAs($this->applicant)->get(route('applicant.applications.index'))
+            ->assertOk()->assertSee('Hired')->assertDontSee('data-confirm-delete', false);
+        $this->delete(route('applicant.applications.destroy', $this->application))->assertUnprocessable();
+        $this->assertNull($this->application->fresh()->applicant_deleted_at);
+    }
+
+    public function test_admin_can_monitor_employer_threads_without_reading_or_replying(): void
+    {
+        $url = route('messages.show', $this->application);
+        $this->actingAs($this->applicant)->post($url, ['body' => 'Private applicant message'])->assertRedirect($url);
+        $this->actingAs($this->employer)->get($url)->assertOk()->assertSee('Private applicant message');
+        $notification = $this->employer->notifications()->firstOrFail();
+        $this->post(route('notifications.read', $notification->id))->assertRedirect($url);
+        $this->assertNotNull($notification->fresh()->read_at);
+        $this->post($url, ['body' => 'Private employer reply'])->assertRedirect($url);
+        $this->actingAs($this->applicant)->get($url)->assertSee('Private employer reply');
+
+        $this->actingAs($this->admin)->get('/messages')->assertOk()->assertSee('Messaging Developer')
+            ->assertSee('2 messages')->assertDontSee('Private employer reply')->assertDontSee($url, false);
+        $this->get(route('admin.applications.show', $this->application))->assertOk()->assertDontSee($url, false);
+        $this->get($url)->assertForbidden();
+        $this->post($url, ['body' => 'Admin reply'])->assertForbidden();
+        $this->assertSame(0, $this->admin->notifications()->count());
+    }
+
+    public function test_admin_posted_job_conversation_is_for_posting_admin_and_applicant(): void
+    {
+        $this->application->job->update(['posted_by' => $this->admin->id]);
+        $this->application->update(['status' => 'submitted']);
+        $url = route('messages.show', $this->application);
+        $this->actingAs($this->admin)->get($url)->assertForbidden();
+        $this->post($url, ['body' => 'Too early'])->assertUnprocessable();
+
+        $this->application->update(['status' => 'under_review']);
+        $this->actingAs($this->applicant)->post($url, ['body' => 'Question for the posting admin'])->assertRedirect($url);
+        $this->assertSame(1, $this->admin->notifications()->count());
+        $this->assertSame(0, $this->employer->notifications()->count());
+        $this->actingAs($this->admin)->get('/messages')->assertOk()->assertSee('Question for the posting admin');
+        $this->get($url)->assertOk()->assertSee('Question for the posting admin');
+        $this->post($url, ['body' => 'Reply from the posting admin'])->assertRedirect($url);
+        $this->actingAs($this->applicant)->get($url)->assertOk()->assertSee('Reply from the posting admin');
+        foreach ([$this->employer, $this->makeUser('admin', '-other')] as $outsider) {
+            $this->actingAs($outsider)->get($url)->assertForbidden();
+            $this->post($url, ['body' => 'Unauthorized reply'])->assertForbidden();
+            $this->get('/messages')->assertOk()->assertDontSee('Reply from the posting admin');
+        }
+
+        $this->application->update(['status' => 'shortlisted']);
+        $this->actingAs($this->admin)->get($url)->assertOk()->assertSee('read-only');
+        $this->post($url, ['body' => 'Closed conversation'])->assertUnprocessable();
     }
 
     public function test_other_applicants_and_employers_cannot_access_or_receive_conversations(): void
@@ -104,7 +232,7 @@ class ApplicationMessagingTest extends TestCase
         $this->actingAs($this->applicant)->post(route('messages.store', $this->application), ['body' => 'History remains visible'])->assertRedirect();
         foreach (['submitted', 'shortlisted', 'interview', 'offered', 'hired', 'rejected', 'withdrawn'] as $status) {
             $this->application->update(['status' => $status]);
-            foreach ([$this->applicant, $this->employer, $this->admin] as $user) {
+            foreach ([$this->applicant, $this->employer] as $user) {
                 $this->actingAs($user)->get(route('messages.show', $this->application))->assertOk()->assertSee('History remains visible')->assertSee('read-only')->assertDontSee('name="body"', false);
                 $this->postJson(route('messages.store', $this->application), ['body' => 'Closed conversation'])->assertUnprocessable();
             }
@@ -124,7 +252,7 @@ class ApplicationMessagingTest extends TestCase
         $this->get(route('messages.show', $this->application))->assertOk()->assertSee('Message 35')->assertDontSee('>Message 1<', false);
         $this->get(route('messages.show', $this->application).'?page=2')->assertOk()->assertSee('Message 1');
         $this->get('/messages')->assertOk()->assertDontSee(' unread</span>', false);
-        $this->actingAs($this->admin)->get('/messages')->assertOk()->assertSee('35 unread');
+        $this->actingAs($this->admin)->get('/messages')->assertOk()->assertSee('35 messages')->assertDontSee('35 unread');
         $this->actingAs($this->applicant)->get('/messages')->assertOk()->assertDontSee('35 unread');
     }
 

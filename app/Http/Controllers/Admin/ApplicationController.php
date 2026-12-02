@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\JobApplication;
+use App\Http\Requests\UpdateApplicationStatusRequest;
+use App\Services\ApplicationStatusUpdater;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -23,6 +26,13 @@ class ApplicationController extends Controller
             ->get();
 
         return view('admin.applications.index', compact('applications'));
+    }
+
+    public function updateStatus(UpdateApplicationStatusRequest $request, JobApplication $application, ApplicationStatusUpdater $updater): RedirectResponse
+    {
+        $updater->update($application, $request->user(), $request->validated());
+
+        return back()->with('success', 'Application updated successfully.');
     }
 
     public function show(JobApplication $application): View

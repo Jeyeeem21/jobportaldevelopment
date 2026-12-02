@@ -23,28 +23,33 @@ class JobController extends Controller
 {
     public function index(Request $request): View
     {
-        $company = $this->company($request);
+        $company = $request->user()->employerProfile?->company;
 
-        $jobs = $company->jobs()
+        $jobs = $company?->jobs()
             ->with(['category', 'jobType', 'workSetup'])
             ->withCount('applications')
             ->when($request->filled('status'), function ($query) use ($request) {
-                $query->where('status', $request->status);
+                $query->withPostingStatus($request->status);
             })
             ->when($request->filled('approval_status'), function ($query) use ($request) {
                 $query->where('approval_status', $request->approval_status);
             })
             ->orderBy('title')
-            ->get();
+            ->get() ?? collect();
 
         return view('employer.jobs.index', compact('company', 'jobs'));
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
-        $company = $this->company($request);
+        $message = $request->user()->jobPostingSetupMessage();
+
+        if ($message) {
+            return redirect()->route('employer.dashboard')->with('showJobPostingSetup', true);
+        }
+
         abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
-        abort_if(SiteSetting::getValue('require_company_verification', true) && $this->company($request)->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
+        $company = $this->company($request);
 
         return view('employer.jobs.create', array_merge(
             ['company' => $company, 'job' => new Job()],
@@ -56,7 +61,7 @@ class JobController extends Controller
     {
         $company = $this->company($request);
         abort_if(SiteSetting::getValue('job_posting_enabled', true) === false, 503, 'Job posting is temporarily unavailable.');
-        abort_if(SiteSetting::getValue('require_company_verification', true) && $this->company($request)->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
+        abort_if(SiteSetting::getValue('require_company_verification', true) && $company->verification_status !== 'verified', 403, 'Your company must be verified before posting jobs.');
         $seminarRequirement = $this->validateSeminarRequirement($request);
 
         $job = DB::transaction(function () use ($request, $company, $seminarRequirement): Job {
@@ -72,7 +77,7 @@ class JobController extends Controller
 
             if ($data['status'] === 'published') {
                 $data['published_at'] = now();
-                $data['expires_at'] = now()->addDays(max(1, (int) SiteSetting::getValue('job_expiration_days', 60)));
+                $data['expires_at'] ??= now()->addDays(max(1, (int) SiteSetting::getValue('job_expiration_days', 60)));
             }
 
             $job = Job::create($data);
@@ -113,7 +118,7 @@ class JobController extends Controller
 
         return view('employer.jobs.edit', array_merge(
             ['company' => $job->company, 'job' => $job],
-            $this->formData()
+            $this->formData($job)
         ));
     }
 
@@ -122,7 +127,7 @@ class JobController extends Controller
         $this->authorizeJob($request, $job);
         // Pausing new job posts must not prevent maintaining existing listings.
         if (! SiteSetting::getValue('job_posting_enabled', true)
-            && $job->status !== 'published' && $request->validated('status') === 'published') {
+            && $job->posting_status !== 'published' && $request->validated('status') === 'published') {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'status' => 'Job posting is paused. You can save your changes, but cannot publish this job right now.',
             ]);
@@ -133,13 +138,16 @@ class JobController extends Controller
         DB::transaction(function () use ($request, $job, $seminarRequirement): void {
             $data = $this->jobData($request);
             $data['slug'] = $job->slug;
+            if ($request->filled('expires_at') && $job->application_deadline) {
+                $data['application_deadline'] = null;
+            }
 
             if (
                 $data['status'] === 'published' &&
                 ! $job->published_at
             ) {
                 $data['published_at'] = now();
-                $data['expires_at'] = now()->addDays(max(1, (int) SiteSetting::getValue('job_expiration_days', 60)));
+                $data['expires_at'] ??= $job->expires_at ?? now()->addDays(max(1, (int) SiteSetting::getValue('job_expiration_days', 60)));
             }
 
             $job->fill($data);
@@ -171,7 +179,8 @@ class JobController extends Controller
         $this->authorizeJob($request, $job);
 
         abort_if(
-            $job->applications()->exists() && $job->approval_status !== 'rejected',
+            $job->applications()->exists() && $job->approval_status !== 'rejected'
+                && !in_array($job->posting_status, ['closed', 'expired'], true),
             422,
             'This job cannot be deleted because it already has applications.'
         );
@@ -259,7 +268,7 @@ class JobController extends Controller
         ])->save();
     }
 
-    private function formData(): array
+    private function formData(?Job $job = null): array
     {
         return [
             'categories' => JobCategory::query()
@@ -281,7 +290,7 @@ class JobController extends Controller
                 ->orderBy('sort_order')
                 ->get(),
             'skills' => Skill::query()
-                ->where('is_active', true)
+                ->availableForJob($job)
                 ->orderBy('name')
                 ->get(),
             // Includes both face-to-face and online seminars.

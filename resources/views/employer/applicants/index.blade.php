@@ -9,6 +9,13 @@
     <p class="mt-2 text-sm text-slate-500">Review candidates and update their application progress.</p>
 </div>
 
+@if (!$company)
+    <div x-data class="mt-6">
+        <a href="{{ route('employer.company.edit') }}" @click.prevent="$refs.setupDialog.showModal()" aria-haspopup="dialog"
+            class="inline-flex min-h-11 items-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white">Company Setup</a>
+        <x-employer.company-setup-dialog message="Set up your company profile before reviewing applicants." :open-on-load="true" />
+    </div>
+@else
 <section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
     <form method="GET" class="mb-7 flex flex-col justify-end gap-3 md:flex-row">
         <select name="job_id"
@@ -97,4 +104,5 @@
 
     <div class="mt-7"></div>
 </section>
+@endif
 @endsection

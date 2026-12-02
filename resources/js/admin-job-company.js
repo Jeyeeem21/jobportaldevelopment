@@ -18,30 +18,19 @@ function initAdminJobCompanyQuickCreate() {
     }
 
     function openModal() {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        modal.setAttribute('aria-hidden', 'false');
+        modal.showModal();
         document.body.classList.add('overflow-hidden');
-
-        setTimeout(() => {
-            document
-                .getElementById('quick_company_name')
-                ?.focus();
-        }, 50);
+        document.getElementById('quick_company_name')?.focus();
     }
 
-    function closeModal() {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        modal.setAttribute('aria-hidden', 'true');
+    modal.addEventListener('close', () => {
         document.body.classList.remove('overflow-hidden');
-
         errorBox?.classList.add('hidden');
 
         if (errorBox) {
             errorBox.innerHTML = '';
         }
-    }
+    });
 
     function escapeHtml(value) {
         return String(value ?? '')
@@ -53,26 +42,15 @@ function initAdminJobCompanyQuickCreate() {
     }
 
     openButton.addEventListener('click', openModal);
-    closeButton?.addEventListener('click', closeModal);
-    cancelButton?.addEventListener('click', closeModal);
+    [closeButton, cancelButton].forEach(button => button?.addEventListener('click', () => modal.close()));
 
-    modal.addEventListener('click', function (event) {
-        if (event.target === modal) {
-            closeModal();
-        }
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (
-            event.key === 'Escape'
-            && !modal.classList.contains('hidden')
-        ) {
-            closeModal();
-        }
+    modal.addEventListener('cancel', (event) => {
+        if (saveButton.disabled) event.preventDefault();
     });
 
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
+        if (saveButton.disabled) return;
 
         errorBox?.classList.add('hidden');
 
@@ -81,13 +59,14 @@ function initAdminJobCompanyQuickCreate() {
         }
 
         saveButton.disabled = true;
+        closeButton.disabled = true;
+        cancelButton.disabled = true;
         saveButton.classList.add('opacity-70', 'cursor-not-allowed');
 
         const label =
             saveButton.querySelector('span');
 
-        const originalLabel =
-            label?.textContent ?? 'Save & Select Company';
+        const originalLabel = label.textContent;
 
         if (label) {
             label.textContent = 'Saving...';
@@ -128,6 +107,8 @@ function initAdminJobCompanyQuickCreate() {
                         `;
 
                         errorBox.classList.remove('hidden');
+                        errorBox.scrollIntoView({ block: 'nearest' });
+                        errorBox.focus({ preventScroll: true });
                     }
 
                     return;
@@ -163,7 +144,7 @@ function initAdminJobCompanyQuickCreate() {
             );
 
             form.reset();
-            closeModal();
+            modal.close();
         } catch (error) {
             if (errorBox) {
                 errorBox.innerHTML = `
@@ -176,9 +157,13 @@ function initAdminJobCompanyQuickCreate() {
                 `;
 
                 errorBox.classList.remove('hidden');
+                errorBox.scrollIntoView({ block: 'nearest' });
+                errorBox.focus({ preventScroll: true });
             }
         } finally {
             saveButton.disabled = false;
+            closeButton.disabled = false;
+            cancelButton.disabled = false;
             saveButton.classList.remove(
                 'opacity-70',
                 'cursor-not-allowed'

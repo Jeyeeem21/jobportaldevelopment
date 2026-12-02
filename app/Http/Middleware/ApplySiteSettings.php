@@ -82,7 +82,7 @@ class ApplySiteSettings
              * This prevents maintenance mode from interfering with
              * logout and other authentication operations.
              */
-            if ($request->routeIs('login', 'login.store', 'logout')) {
+            if ($request->routeIs('login', 'login.*', 'logout')) {
                 return $next($request);
             }
 

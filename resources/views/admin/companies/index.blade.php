@@ -2,9 +2,12 @@
 @section('title', 'Companies')
 @section('page_title', 'Companies')
 @section('content')
-    <div>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
         <h2 class="font-display text-3xl font-extrabold">Company Management</h2>
         <p class="mt-2 text-sm text-slate-500">Review, verify, activate, or suspend employer companies.</p>
+        </div>
+        <a href="{{ route('admin.companies.create') }}" class="rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white">Add Company</a>
     </div>
     <section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <form method="GET" class="mb-7  gap-3 flex justify-end"><select name="verification_status"
@@ -44,7 +47,7 @@
                                 <td class="px-4 py-5 text-right">
                                     <a href="{{ route('admin.companies.show', $company) }}"
                                         class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">View</a>
-                                    @if($company->verification_status === 'rejected')<x-delete-action :action="route('admin.companies.destroy', $company)" />@endif
+                                    @if($company->created_by === auth()->id() ? !$company->jobs_count && !$company->employer_profiles_count : $company->verification_status === 'rejected')<x-delete-action :action="route('admin.companies.destroy', $company)" />@endif
                                 </td>
                             </tr>
                         @endforeach

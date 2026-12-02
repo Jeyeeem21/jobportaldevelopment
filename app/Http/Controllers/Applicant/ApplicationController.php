@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Applicant;
 use App\Http\Controllers\Controller;
 use App\Models\JobApplication;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ApplicationController extends Controller
@@ -51,7 +52,12 @@ class ApplicationController extends Controller
     public function destroy(Request $request, JobApplication $application)
     {
         abort_unless((int) $application->applicant_id === (int) $request->user()->id, 403);
-        $application->forceFill(['applicant_deleted_at' => now()])->save();
+        DB::transaction(function () use ($application): void {
+            $current = JobApplication::query()->lockForUpdate()->findOrFail($application->id);
+            abort_if($current->status === 'hired', 422, 'Hired applications cannot be removed from your history.');
+            $current->forceFill(['applicant_deleted_at' => now()])->save();
+        });
+
         return redirect()->route('applicant.applications.index')->with('success', 'Application removed from your history.');
     }
 }

@@ -15,6 +15,7 @@ class ApplicantSkill extends Model
         'skill_id',
         'proficiency_level',
         'years_of_experience',
+        'years_experience',
     ];
 
     protected function casts(): array

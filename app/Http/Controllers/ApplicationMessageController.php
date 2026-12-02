@@ -17,15 +17,9 @@ class ApplicationMessageController extends Controller
         $user = $request->user();
         abort_unless(in_array($user->role, ['applicant', 'employer', 'admin'], true), 403);
         $request->validate(['q' => ['nullable', 'string', 'max:200']]);
-        $applications = $this->conversations->visibleTo($user)
+        $applications = ($user->isAdmin() ? JobApplication::query() : $this->conversations->visibleTo($user))
             ->where(fn ($query) => $query->where('status', 'under_review')->orWhereHas('messages'))
-            ->with(['applicant', 'job.company', 'latestMessage.sender'])
-            ->withCount(['messages as unread_messages_count' => function ($query) use ($user) {
-                $query->where('sender_id', '<>', $user->id)->whereRaw(
-                    'application_messages.id > COALESCE((SELECT last_read_message_id FROM application_message_reads WHERE application_message_reads.job_application_id = application_messages.job_application_id AND application_message_reads.user_id = ?), 0)',
-                    [$user->id]
-                );
-            }])
+            ->with(['applicant', 'job.company'])->withCount('messages')
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = '%'.trim((string) $request->q).'%';
                 $query->where(fn ($search) => $search->where('application_no', 'like', $term)
@@ -35,12 +29,26 @@ class ApplicationMessageController extends Controller
             ->orderByDesc(\App\Models\ApplicationMessage::select('id')->whereColumn('job_application_id', 'job_applications.id')->latest('id')->limit(1))
             ->orderByDesc('id')->paginate(15)->withQueryString();
 
+        $personal = $applications->getCollection();
+        if ($user->isAdmin()) {
+            $personal = $personal->filter(fn (JobApplication $application) => $application->job?->posted_by === $user->id);
+        }
+
+        $personal->load('latestMessage')
+            ->loadCount(['messages as unread_messages_count' => function ($query) use ($user) {
+                $query->where('sender_id', '<>', $user->id)->whereRaw(
+                    'application_messages.id > COALESCE((SELECT last_read_message_id FROM application_message_reads WHERE application_message_reads.job_application_id = application_messages.job_application_id AND application_message_reads.user_id = ?), 0)',
+                    [$user->id]
+                );
+            }]);
+
         return view('messages.index', ['applications' => $applications, 'layout' => 'layouts.'.$user->role]);
     }
 
     public function show(Request $request, JobApplication $application)
     {
         abort_unless($this->conversations->visibleTo($request->user())->whereKey($application->id)->exists(), 403);
+        abort_unless($application->status === 'under_review' || $application->messages()->exists(), 403);
         $application->load(['applicant', 'job.company']);
         $messages = $application->messages()->with('sender')->latest('id')->paginate(30);
         $lastRead = (int) $messages->getCollection()->max('id');

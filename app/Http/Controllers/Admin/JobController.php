@@ -32,7 +32,7 @@ class JobController extends Controller
                 $query->where('approval_status', $request->approval_status)
             )
             ->when($request->filled('status'), fn ($query) =>
-                $query->where('status', $request->status)
+                $query->withPostingStatus($request->status)
             )
             ->orderBy('title')->get();
 
@@ -49,12 +49,26 @@ class JobController extends Controller
         return view('admin.jobs.show', compact('job'));
     }
 
-    public function destroy(Job $job): RedirectResponse
+    public function reopen(Request $request, Job $job): RedirectResponse
     {
-        abort_unless($job->approval_status === 'rejected', 422, 'Only rejected jobs can be deleted here.');
+        abort_unless($job->posted_by === $request->user()->id, 403);
+        abort_unless($job->approval_status === 'approved' && in_array($job->posting_status, ['closed', 'expired'], true), 422);
+
+        $data = $request->validate(['expires_at' => ['required', 'date_format:Y-m-d\TH:i', 'after:now']]);
+        $job->update($data + ['status' => 'published', 'application_deadline' => null, 'published_at' => now()]);
+        AdminActivity::log('job.reopened', $job, 'Reopened job: '.$job->title);
+
+        return back()->with('success', 'Job reopened successfully.');
+    }
+
+    public function destroy(Request $request, Job $job): RedirectResponse
+    {
+        abort_unless($job->approval_status === 'rejected' || (
+            $job->posted_by === $request->user()->id && in_array($job->posting_status, ['closed', 'expired'], true)
+        ), 422, 'Only rejected jobs and your closed or expired job posts can be deleted here.');
         $job->delete();
-        AdminActivity::log('job.deleted', $job, 'Deleted rejected job: '.$job->title);
-        return redirect()->route('admin.jobs.index')->with('success', 'Rejected job deleted.');
+        AdminActivity::log('job.deleted', $job, 'Deleted job: '.$job->title);
+        return redirect()->route('admin.jobs.index')->with('success', 'Job deleted.');
     }
 
     public function updateApproval(Request $request, Job $job): RedirectResponse

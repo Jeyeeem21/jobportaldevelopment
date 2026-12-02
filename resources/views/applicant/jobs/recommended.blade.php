@@ -4,7 +4,7 @@
 @section('page_title','Recommended Jobs')
 
 @section('content')
-<x-live-search placeholder="Search recommended jobs, companies, locations, or skills..." />
+<x-live-search voice placeholder="Search recommended jobs, companies, locations, or skills..." />
 <div class="mx-auto max-w-7xl">
     <div class="rounded-[2rem] bg-gradient-to-br from-navy-950 via-[#102d65] to-brand-800 p-8 text-white">
         <span class="text-xs font-extrabold uppercase tracking-[.22em] text-cyan-300">Personalized Opportunities</span>

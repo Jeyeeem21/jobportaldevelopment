@@ -11,6 +11,7 @@ use App\Models\Job;
 use App\Models\JobCategory;
 use App\Models\JobType;
 use App\Models\Seminar;
+use App\Models\SiteSetting;
 use App\Models\Skill;
 use App\Models\WorkSetup;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +66,7 @@ class JobCreateController extends Controller
 
             if ($data['status'] === 'published') {
                 $data['published_at'] = now();
+                $data['expires_at'] ??= now()->addDays(max(1, (int) SiteSetting::getValue('job_expiration_days', 60)));
             } else {
                 $data['published_at'] = null;
             }
@@ -132,7 +134,7 @@ class JobCreateController extends Controller
                 ->get(),
 
             'skills' => Skill::query()
-                ->where('is_active', true)
+                ->availableForJob()
                 ->orderBy('name')
                 ->get(),
 

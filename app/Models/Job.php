@@ -40,6 +40,7 @@ class Job extends Model
         'salary_period',
         'show_salary',
         'application_deadline',
+        'gender_requirement',
         'start_date',
         'status',
         'approval_status',
@@ -157,11 +158,47 @@ class Job extends Model
             ->where('status', 'published')
             ->where('approval_status', 'approved')
             ->whereHas('company', fn (Builder $company) => $company->where('status', 'active'))
+            ->withinDeadline();
+    }
+
+    public function scopeWithinDeadline(Builder $query): Builder
+    {
+        return $query
+            ->where(fn (Builder $deadline) => $deadline->whereNull('application_deadline')
+                ->orWhere('application_deadline', '>=', today()->toDateString()))
             ->where(function (Builder $subQuery) {
                 $subQuery
                     ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>=', now());
+                    ->orWhere('expires_at', '>', now());
             });
+    }
+
+    public function getClosesAtAttribute(): ?\Illuminate\Support\Carbon
+    {
+        $legacyDeadline = $this->application_deadline?->endOfDay();
+
+        return $legacyDeadline && (!$this->expires_at || $legacyDeadline->lt($this->expires_at))
+            ? $legacyDeadline
+            : $this->expires_at;
+    }
+
+    public function getPostingStatusAttribute(): string
+    {
+        return $this->status === 'published' && $this->closes_at?->lte(now()) ? 'expired' : $this->status;
+    }
+
+    public function scopeWithPostingStatus(Builder $query, string $status): Builder
+    {
+        if ($status === 'expired') {
+            return $query->where(fn (Builder $expired) => $expired->where('status', 'expired')
+                ->orWhere(fn (Builder $published) => $published->where('status', 'published')
+                    ->where(fn (Builder $deadline) => $deadline->where('expires_at', '<=', now())
+                        ->orWhere('application_deadline', '<', today()->toDateString()))));
+        }
+
+        return $status === 'published'
+            ? $query->where('status', 'published')->withinDeadline()
+            : $query->where('status', $status);
     }
 
     public function getSalaryDisplayAttribute(): string

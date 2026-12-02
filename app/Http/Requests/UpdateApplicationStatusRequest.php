@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Employer;
+namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -9,7 +9,13 @@ class UpdateApplicationStatusRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isEmployer() === true;
+        $user = $this->user();
+
+        if ($this->routeIs('admin.applications.status')) {
+            return $user?->isAdmin() && $this->route('application')->job?->posted_by === $user->id;
+        }
+
+        return $user?->isEmployer() === true;
     }
 
     public function rules(): array

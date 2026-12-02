@@ -6,6 +6,7 @@ use App\Models\JobApplication;
 use App\Models\Resume;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ResumeDownloadController extends Controller
@@ -16,9 +17,20 @@ class ResumeDownloadController extends Controller
         return $this->download($resume);
     }
 
-    public function view(Request $request, Resume $resume)
+    public function view(Request $request, Resume $resume): View
     {
         abort_unless((int) $resume->user_id === (int) $request->user()->id, 403);
+        return $this->renderPreview(
+            $resume,
+            'layouts.applicant',
+            route('applicant.resumes.index'),
+            route('applicant.resumes.download', $resume),
+            route('applicant.resumes.preview', $resume),
+        );
+    }
+
+    private function renderPreview(Resume $resume, string $layout, string $backUrl, string $downloadUrl, string $previewUrl): View
+    {
         $disk = $this->disk($resume);
         $extension = strtolower(pathinfo($resume->file_name ?: $resume->file_path, PATHINFO_EXTENSION));
         $paragraphs = [];
@@ -44,12 +56,17 @@ class ResumeDownloadController extends Controller
                 $zip->close();
             }
         }
-        return view('applicant.resumes.view', compact('resume', 'extension', 'paragraphs'));
+        return view('applicant.resumes.view', compact('resume', 'extension', 'paragraphs', 'layout', 'backUrl', 'downloadUrl', 'previewUrl'));
     }
 
     public function preview(Request $request, Resume $resume): StreamedResponse
     {
         abort_unless((int) $resume->user_id === (int) $request->user()->id, 403);
+        return $this->inlinePdf($resume);
+    }
+
+    private function inlinePdf(Resume $resume): StreamedResponse
+    {
         abort_unless(strtolower(pathinfo($resume->file_name ?: $resume->file_path, PATHINFO_EXTENSION)) === 'pdf', 415);
         return $this->disk($resume)->response($resume->file_path, $resume->file_name, [
             'Content-Type' => 'application/pdf', 'X-Content-Type-Options' => 'nosniff',
@@ -65,16 +82,46 @@ class ResumeDownloadController extends Controller
 
     public function application(Request $request, JobApplication $application): StreamedResponse
     {
-        $application->loadMissing('resume', 'job');
-        abort_unless($application->resume, 404);
+        return $this->download($this->applicationResume($request, $application));
+    }
 
+    public function viewApplication(Request $request, JobApplication $application): View
+    {
+        $resume = $this->applicationResume($request, $application);
+        [$layout, $backRoute] = match ($request->user()->role) {
+            'admin' => ['layouts.admin', 'admin.applications.show'],
+            'employer' => ['layouts.employer', 'employer.applicants.show'],
+            default => ['layouts.applicant', 'applicant.applications.show'],
+        };
+
+        return $this->renderPreview(
+            $resume,
+            $layout,
+            route($backRoute, $application),
+            route('applications.resumes.download', $application),
+            route('applications.resumes.preview', $application),
+        );
+    }
+
+    public function previewApplication(Request $request, JobApplication $application): StreamedResponse
+    {
+        return $this->inlinePdf($this->applicationResume($request, $application));
+    }
+
+    private function applicationResume(Request $request, JobApplication $application): Resume
+    {
+        $application->loadMissing('resume', 'job');
         $user = $request->user();
         $allowed = $user->role === 'admin'
             || ($user->role === 'applicant' && (int) $application->applicant_id === (int) $user->id)
-            || ($user->role === 'employer' && (int) $application->job?->company_id === (int) $user->employerProfile?->company_id);
+            || ($user->role === 'employer'
+                && $user->employerProfile?->company_id
+                && (int) $application->job?->company_id === (int) $user->employerProfile->company_id);
 
         abort_unless($allowed, 403);
-        return $this->download($application->resume);
+        abort_unless($application->resume, 404);
+
+        return $application->resume;
     }
 
     public function talent(Request $request, Resume $resume): StreamedResponse

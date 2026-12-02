@@ -23,7 +23,7 @@
     <div class="space-y-7">
         <section class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
             <div class="flex flex-wrap gap-2">
-                <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold capitalize text-blue-700">{{ $job->status }}</span>
+                <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold capitalize text-blue-700">{{ $job->posting_status }}</span>
                 <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold capitalize text-brand-700">{{ $job->approval_status }}</span>
                 @if ($job->is_urgent)<span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">Urgent</span>@endif
             </div>
@@ -148,11 +148,12 @@
                 <div><small class="text-slate-400">Salary</small><p class="mt-1 font-bold">{{ $job->salary_display }}</p></div>
                 <div><small class="text-slate-400">Positions</small><p class="mt-1 font-bold">{{ $job->number_of_positions }}</p></div>
                 <div><small class="text-slate-400">Applications</small><p class="mt-1 font-bold">{{ $job->applications_count }}</p></div>
-                <div><small class="text-slate-400">Deadline</small><p class="mt-1 font-bold">{{ $job->application_deadline?->format('M d, Y') ?? 'Not specified' }}</p></div>
+                <div><small class="text-slate-400">Gender Requirement</small><p class="mt-1 font-bold">{{ ucfirst($job->gender_requirement ?? 'No preference') }}</p></div>
+                <div><small class="text-slate-400">Closes ({{ config('app.timezone') }})</small><p class="mt-1 font-bold">{{ $job->closes_at?->format('M d, Y g:i A') ?? 'Not specified' }}</p></div>
             </div>
         </section>
 
-        @if ($job->approval_status === 'rejected')
+        @if ($job->approval_status === 'rejected' || in_array($job->posting_status, ['closed', 'expired'], true))
             <section class="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-rose-800">
                 <h2 class="font-display text-lg font-extrabold">Rejection Reason</h2>
                 <p class="mt-3 text-sm leading-7">{{ $job->rejection_reason }}</p>

@@ -13,12 +13,14 @@
             <form action="{{ request()->url() }}" method="GET"
                 class="rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/40">
                 <div class="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_repeat(3,minmax(0,1fr))]">
-                    <label
+                    <div data-voice-job-search="jobs-voice-form"
                         class="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 focus-within:border-brand-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-brand-100">
                         <i data-lucide="search" class="size-5 shrink-0 text-slate-400"></i>
                         <input name="keyword" value="{{ request('keyword') }}" placeholder="Job title, keyword, or company"
-                            class="w-full border-0 bg-transparent text-sm outline-none" data-live-search>
-                    </label>
+                            aria-label="Job title, keyword, or company"
+                            class="w-full min-w-0 border-0 bg-transparent text-sm outline-none" data-live-search data-speech-input>
+                        <x-job-search-mic />
+                    </div>
 
                     <select name="category" onchange="this.form.submit()"
                         class="min-h-14 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100">
@@ -43,6 +45,9 @@
                     <select name="work_setup" onchange="this.form.submit()"
                         class="min-h-14 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100">
                         <option value="">All work setups</option>
+                        @isset($experienceLevels)
+                            <option value="any-remote" @selected(request('work_setup') === 'any-remote')>Remote / Work From Home</option>
+                        @endisset
                         @foreach ($workSetups as $workSetup)
                             <option value="{{ $workSetup->slug }}" @selected(request('work_setup') === $workSetup->slug)>
                                 {{ $workSetup->name }}
@@ -50,7 +55,38 @@
                         @endforeach
                     </select>
                 </div>
+                @isset($experienceLevels)
+                    <div class="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
+                        <input type="search" name="location" value="{{ request('location') }}" aria-label="Location"
+                            placeholder="City or location"
+                            class="min-h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm">
+                        <select name="experience_level" aria-label="Experience level"
+                            class="min-h-12 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm">
+                            <option value="">All experience levels</option>
+                            @foreach ($experienceLevels as $level)
+                                <option value="{{ $level->slug }}" @selected(request('experience_level') === $level->slug)>
+                                    {{ $level->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="min-h-12 rounded-2xl bg-navy-950 px-6 text-sm font-bold text-white">
+                            Search jobs
+                        </button>
+                    </div>
+                @endisset
             </form>
+
+            @include('jobs._voice-search-form', [
+                'formId' => 'jobs-voice-form',
+                'scope' => request()->routeIs('jobs.featured') ? 'featured' : (request()->routeIs('jobs.remote') ? 'remote' : null),
+                'applicant' => request()->routeIs('applicant.jobs.index'),
+            ])
+            @error('job_search_phrase')
+                <p role="alert" class="mt-3 text-sm font-semibold text-red-700">{{ $message }}</p>
+            @enderror
+            @if (session('job_search_phrase'))
+                <p class="mt-3 text-sm text-slate-600">Voice search: {{ session('job_search_phrase') }}</p>
+            @endif
 
             @php
                 $isApplicant = auth()->check() && auth()->user()->isApplicant();

@@ -24,7 +24,8 @@
                         <button
                             type="button"
                             id="open-company-modal"
-                            onclick="openCompanyModal()"
+                            aria-haspopup="dialog"
+                            aria-controls="company-modal"
                             class="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100"
                         >
                             <i data-lucide="plus" class="size-4"></i>
@@ -256,9 +257,13 @@
             </div>
 
             <div class="mt-6">
-                <label for="job_skills" class="mb-2 block text-sm font-bold text-slate-700">
-                    Skills
-                </label>
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <label for="job_skills" class="text-sm font-bold text-slate-700">Skills</label>
+                    <button type="button" data-add-job-skill aria-haspopup="dialog"
+                        class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-bold text-brand-700 hover:bg-brand-50">
+                        <i data-lucide="plus" class="size-4" aria-hidden="true"></i> Add a skill
+                    </button>
+                </div>
 
                 <p class="mb-3 text-xs leading-5 text-slate-500">
                     Type a skill name to search, then select as many skills as needed.
@@ -374,8 +379,17 @@
                     </div>
 
                     <div>
-                        <label class="mb-2 block text-sm font-bold">Application Deadline</label>
-                        <input name="application_deadline" type="date" value="{{ old('application_deadline', $job->application_deadline?->format('Y-m-d')) }}" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">
+                        <label for="gender_requirement" class="mb-2 block text-sm font-bold text-slate-700">Gender Requirement</label>
+                        <select id="gender_requirement" name="gender_requirement" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">
+                            <option value="">No preference</option>
+                            @foreach (['male' => 'Male', 'female' => 'Female'] as $value => $label)
+                                <option value="{{ $value }}" @selected(old('gender_requirement', $job->gender_requirement) === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="expires_at" class="mb-2 block text-sm font-bold">Closing Date and Time ({{ config('app.timezone') }})</label>
+                        <input id="expires_at" name="expires_at" type="datetime-local" value="{{ old('expires_at', ($job->exists ? $job->closes_at : now()->addDays(max(1, (int) \App\Models\SiteSetting::getValue('job_expiration_days', 60))))?->format('Y-m-d\TH:i')) }}" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">
                     </div>
 
                     <div>
@@ -410,40 +424,6 @@
         </div>
     </aside>
 </div>
-<script>
-    function openCompanyModal() {
-        const modal = document.getElementById('company-modal');
-
-        if (!modal) {
-            console.error('Company modal not found.');
-            return;
-        }
-
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        modal.setAttribute('aria-hidden', 'false');
-
-        document.body.classList.add('overflow-hidden');
-
-        setTimeout(() => {
-            document.getElementById('quick_company_name')?.focus();
-        }, 100);
-    }
-
-    function closeCompanyModal() {
-        const modal = document.getElementById('company-modal');
-
-        if (!modal) {
-            return;
-        }
-
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        modal.setAttribute('aria-hidden', 'true');
-
-        document.body.classList.remove('overflow-hidden');
-    }
-</script>
 
 @push('styles')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
@@ -555,126 +535,4 @@
         background: #f8fafc !important;
     }
 </style>
-@endpush
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const select = document.getElementById('job_skills');
-    const previewList = document.getElementById('job-skills-preview-list');
-    const emptyPreview = document.getElementById('job-skills-empty-preview');
-    const countLabel = document.getElementById('job-skills-count');
-
-    if (!select || !previewList || !emptyPreview || !countLabel) {
-        return;
-    }
-
-    function escapeHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    }
-
-    function updateSkillPreview() {
-        const selected = Array.from(select.selectedOptions)
-            .filter(option => option.value);
-
-        countLabel.innerHTML = `
-            <i data-lucide="badge-check" class="size-3.5"></i>
-            ${selected.length} Selected
-        `;
-
-        previewList.innerHTML = '';
-
-        emptyPreview.classList.toggle('hidden', selected.length > 0);
-        previewList.classList.toggle('hidden', selected.length === 0);
-
-        selected.forEach(function (option) {
-            const skillName = option.dataset.name || option.textContent.trim();
-
-            const item = document.createElement('div');
-            item.className = 'rounded-2xl border border-slate-200 bg-white p-4 shadow-sm';
-
-            item.innerHTML = `
-                <div class="flex items-start gap-3">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
-                        <i data-lucide="badge-check" class="size-4"></i>
-                    </span>
-
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-extrabold text-slate-900">
-                            ${escapeHtml(skillName)}
-                        </p>
-
-                        <p class="mt-1 text-[11px] text-slate-400">
-                            Selected Skill
-                        </p>
-                    </div>
-                </div>
-            `;
-
-            previewList.appendChild(item);
-        });
-
-        if (window.lucide) {
-            window.lucide.createIcons();
-        }
-    }
-
-    function initializeChoices() {
-        if (typeof Choices === 'undefined' || select.dataset.choicesInitialized === '1') {
-            return;
-        }
-
-        const choices = new Choices(select, {
-            removeItemButton: true,
-            searchEnabled: true,
-            searchChoices: true,
-            shouldSort: true,
-            shouldSortItems: false,
-            placeholder: true,
-            placeholderValue: 'Select one or more skills...',
-            searchPlaceholderValue: 'Search skills...',
-            noResultsText: 'No matching skills found',
-            noChoicesText: 'No more skills available',
-            itemSelectText: '',
-            allowHTML: false,
-            duplicateItemsAllowed: false,
-            searchResultLimit: 100,
-            renderChoiceLimit: -1,
-        });
-
-        select.dataset.choicesInitialized = '1';
-
-        if (choices.containerOuter?.element) {
-            choices.containerOuter.element.classList.add('job-skills-choices');
-        }
-    }
-
-    if (typeof Choices !== 'undefined') {
-        initializeChoices();
-    } else {
-        const existingScript = document.querySelector('script[data-job-choices-js]');
-
-        if (existingScript) {
-            existingScript.addEventListener('load', initializeChoices, { once: true });
-        } else {
-            const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js';
-            script.dataset.jobChoicesJs = '1';
-            script.onload = initializeChoices;
-            document.head.appendChild(script);
-        }
-    }
-
-    select.addEventListener('change', updateSkillPreview);
-    select.addEventListener('addItem', updateSkillPreview);
-    select.addEventListener('removeItem', updateSkillPreview);
-
-    updateSkillPreview();
-});
-</script>
 @endpush

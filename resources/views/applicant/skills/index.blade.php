@@ -199,11 +199,10 @@
                                     {{ $row->proficiency_level }}
                                 </span>
 
-                                @if($row->years_experience !== null)
-                                    <span
-                                        class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600"
-                                    >
-                                        {{ number_format($row->years_experience, 1) }} yr(s)
+                                @php($years = $row->years_experience ?? $row->years_of_experience)
+                                @if ($years !== null)
+                                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
+                                        {{ rtrim(rtrim(number_format($years, 2), '0'), '.') }} {{ $years == 1 ? 'year' : 'years' }} experience
                                     </span>
                                 @endif
 

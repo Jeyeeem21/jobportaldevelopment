@@ -8,10 +8,10 @@
     <p class="mt-2 text-sm text-slate-500">Monitor applications across all employers and administrator job posts.</p>
 </div>
 
-<section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-    <form method="GET" class="mb-7 flex justify-end">
-        <select name="status" onchange="this.form.submit()"
-            class="min-h-12 min-w-56 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm">
+<section class="mt-7 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <form method="GET" class="mb-5 flex justify-end">
+        <select name="status" aria-label="Application status" onchange="this.form.submit()"
+            class="min-h-12 w-full sm:w-56 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm">
             <option value="">All statuses</option>
             @foreach(['submitted','under_review','shortlisted','interview','offered','hired','rejected','withdrawn'] as $status)
                 <option value="{{ $status }}" @selected(request('status') === $status)>
@@ -50,7 +50,7 @@
                         <td class="px-4 py-5 text-sm text-slate-500">{{ $application->applied_at?->format('M d, Y') }}</td>
                         <td class="px-4 py-5 text-right">
                             <a href="{{ route('admin.applications.show',$application) }}"
-                               class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">View</a>
+                               class="inline-flex min-h-10 items-center rounded-xl border border-slate-200 px-4 text-sm font-bold">{{ $application->job?->posted_by === auth()->id() ? 'Manage' : 'View' }}</a>
                         </td>
                     </tr>
                 @empty
@@ -59,6 +59,5 @@
             </tbody>
         </table>
     </div>
-    <div class="mt-7"></div>
 </section>
 @endsection

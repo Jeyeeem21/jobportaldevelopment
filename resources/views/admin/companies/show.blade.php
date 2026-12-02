@@ -1,10 +1,58 @@
 @extends('layouts.admin')
-@section('title',$company->name)
-@section('page_title','Company Review')
+@section('title', $company->name)
+@section('page_title', 'Company Review')
+
 @section('content')
-<a href="{{ route('admin.companies.index') }}" class="mb-6 inline-flex items-center gap-2 text-sm font-bold text-slate-500"><i data-lucide="arrow-left" class="size-4"></i>Back to companies</a>
-<div class="grid gap-7 xl:grid-cols-[minmax(0,1fr)_360px]">
-<section class="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm"><h2 class="font-display text-3xl font-extrabold">{{ $company->name }}</h2><p class="mt-2 text-sm text-brand-600">{{ $company->industry?->name }}</p><div class="mt-7 grid gap-5 sm:grid-cols-2"><div><small class="text-slate-400">Email</small><p class="font-bold">{{ $company->email }}</p></div><div><small class="text-slate-400">Phone</small><p class="font-bold">{{ $company->phone }}</p></div><div><small class="text-slate-400">Registration No.</small><p class="font-bold">{{ $company->registration_number ?: 'Not provided' }}</p></div><div><small class="text-slate-400">Jobs</small><p class="font-bold">{{ $company->jobs_count }}</p></div></div><div class="mt-7 border-t border-slate-100 pt-6"><h3 class="font-display text-xl font-extrabold">Description</h3><p class="mt-3 whitespace-pre-line text-sm leading-8 text-slate-600">{{ $company->description }}</p></div></section>
-<form action="{{ route('admin.companies.status',$company) }}" method="POST" class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">@csrf @method('PATCH')<h2 class="font-display text-xl font-extrabold">Verification</h2><div class="mt-5 space-y-4"><select name="verification_status" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">@foreach(['pending','verified','rejected'] as $s)<option value="{{ $s }}" @selected($company->verification_status===$s)>{{ ucfirst($s) }}</option>@endforeach</select><select name="status" class="min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm">@foreach(['active','inactive','suspended'] as $s)<option value="{{ $s }}" @selected($company->status===$s)>{{ ucfirst($s) }}</option>@endforeach</select><textarea name="remarks" rows="4" placeholder="Admin remarks" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm"></textarea><button class="min-h-12 w-full rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 text-sm font-bold text-white">Update Status</button></div></form>
-</div>
+    <a href="{{ route('admin.companies.index') }}" class="mb-6 inline-flex items-center gap-2 text-sm font-bold text-slate-600">
+        <i data-lucide="arrow-left" class="size-4" aria-hidden="true"></i> Back to companies
+    </a>
+
+    @if ($company->created_by === auth()->id())
+        <div class="mb-5 flex items-center gap-3">
+            <a href="{{ route('admin.companies.edit', $company) }}" class="rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white">Edit Company</a>
+            @if (!$company->jobs_count && !$company->employer_profiles_count)
+                <x-delete-action :action="route('admin.companies.destroy', $company)" />
+            @endif
+        </div>
+    @endif
+
+    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div class="grid gap-6">
+            <x-admin.detail-card :title="$company->name" icon="building-2">
+                <x-admin.detail-fields :fields="[
+                    'Industry' => $company->industry?->name,
+                    'Company Size' => $company->companySize?->name,
+                    'Year Founded' => $company->founded_year,
+                    'Registration Number' => $company->registration_number,
+                    'Jobs' => $company->jobs_count,
+                ]" />
+                <h3 class="mt-5 border-t border-slate-100 pt-5 text-sm font-bold text-slate-900">About the company</h3>
+                <p class="mt-2 whitespace-pre-line break-words text-sm leading-7 text-slate-700">{{ $company->description ?: 'Not provided' }}</p>
+            </x-admin.detail-card>
+
+            <div class="grid gap-6 lg:grid-cols-2">
+                <x-admin.detail-card title="Contact and Website" icon="contact-round">
+                    <x-admin.detail-fields :fields="['Email' => $company->email, 'Phone' => $company->phone, 'Website' => $company->website]" />
+                </x-admin.detail-card>
+                <x-admin.detail-card title="Office Address" icon="map-pin">
+                    <x-admin.detail-fields :fields="['Address' => $company->address, 'Postal Code' => $company->postal_code]" />
+                </x-admin.detail-card>
+            </div>
+        </div>
+
+        <x-admin.detail-card title="Verification" icon="shield-check">
+            <form action="{{ route('admin.companies.status', $company) }}" method="POST" class="space-y-4">
+                @csrf
+                @method('PATCH')
+                <x-admin.company-input name="verification_status" label="Verification status"
+                    :options="['pending' => 'Pending', 'verified' => 'Verified', 'rejected' => 'Rejected']"
+                    :value="old('verification_status', $company->verification_status)" required />
+                <x-admin.company-input name="status" label="Company status"
+                    :options="['active' => 'Active', 'inactive' => 'Inactive', 'suspended' => 'Suspended']"
+                    :value="old('status', $company->status)" required />
+                <x-admin.company-input name="remarks" label="Remarks" type="textarea" :value="old('remarks')" rows="4" maxlength="2000" />
+                <button type="submit" class="min-h-12 w-full rounded-xl bg-brand-700 px-4 text-sm font-bold text-white">Update Status</button>
+            </form>
+        </x-admin.detail-card>
+    </div>
 @endsection

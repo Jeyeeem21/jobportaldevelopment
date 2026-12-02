@@ -68,13 +68,6 @@
 
                 <div class="my-1 border-t border-slate-100"></div>
 
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-rose-600 hover:bg-rose-50">
-                        <i data-lucide="log-out" class="size-4"></i>
-                        Logout
-                    </button>
-                </form>
             </div>
         </div>
     </div>

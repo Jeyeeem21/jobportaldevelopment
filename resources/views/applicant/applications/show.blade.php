@@ -55,7 +55,13 @@
 
                 <div>
                     <small class="text-xs uppercase tracking-wider text-slate-400">Submitted Resume</small>
-                    <p class="mt-1 text-sm font-bold">{{ $application->resume?->title ?? 'No resume' }}</p>
+                    @if ($application->resume)
+                        <a href="{{ route('applications.resumes.view', $application) }}" class="mt-1 inline-flex items-center gap-2 text-sm font-bold text-brand-700 hover:underline">
+                            <i data-lucide="file-text" class="size-4"></i> {{ $application->resume->title ?: 'View Resume' }}
+                        </a>
+                    @else
+                        <p class="mt-1 text-sm font-bold">No resume</p>
+                    @endif
                 </div>
             </div>
 

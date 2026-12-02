@@ -141,6 +141,14 @@ class StoreJobRequest extends FormRequest
                 'date',
             ],
 
+            'expires_at' => [
+                Rule::requiredIf($this->has('expires_at') && $this->input('status') === 'published'),
+                'nullable',
+                'date_format:Y-m-d\TH:i',
+                ...($this->input('status') === 'published' ? ['after:now'] : []),
+            ],
+            'gender_requirement' => ['nullable', Rule::in(['male', 'female'])],
+
             'start_date' => [
                 'nullable',
                 'date',

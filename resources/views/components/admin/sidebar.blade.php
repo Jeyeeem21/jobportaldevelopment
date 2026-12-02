@@ -46,6 +46,7 @@
 
             $lookupItems = [
                 ['job-categories', 'layers-3', 'Job Categories'],
+                ['skills', 'list-checks', 'Skills'],
                 ['job-types', 'clock-3', 'Job Types'],
                 ['work-setups', 'laptop', 'Work Setups'],
                 ['experience-levels', 'badge-check', 'Experience Levels'],

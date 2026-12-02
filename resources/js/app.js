@@ -11,6 +11,9 @@ import Choices from 'choices.js';
 import 'choices.js/public/assets/styles/choices.min.css';
 
 import './job-skills';
+import './admin-job-company';
+import './back-navigation';
+import { initVoiceJobSearch } from './job-voice-search';
 
 window.Choices = Choices;
 
@@ -45,12 +48,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 </select>
                 entries
             </label>
-            <label class="flex items-center gap-2 text-sm text-slate-600">
-                Search:
-                <input data-dt-search type="search" autocomplete="off"
+            <div class="flex items-center gap-2 text-sm text-slate-600">
+                <span>Search</span>
+                <input data-dt-search type="search" autocomplete="off" aria-label="Search table"
                     class="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:w-64"
                     placeholder="Type to search...">
-            </label>`;
+            </div>`;
         wrapper.parentNode.insertBefore(toolbar, wrapper);
 
         const footer = document.createElement('div');
@@ -61,6 +64,15 @@ document.addEventListener('DOMContentLoaded', () => {
         wrapper.parentNode.insertBefore(footer, wrapper.nextSibling);
 
         const search = toolbar.querySelector('[data-dt-search]');
+        const microphone = wrapper.querySelector('[data-job-table-mic]');
+        if (microphone) {
+            const group = search.parentElement;
+            group.dataset.voiceJobSearch = '';
+            search.dataset.speechInput = '';
+            group.append(microphone.content.cloneNode(true));
+            initVoiceJobSearch(group);
+            window.lucide?.createIcons();
+        }
         const length = toolbar.querySelector('[data-dt-length]');
         const info = footer.querySelector('[data-dt-info]');
         const pages = footer.querySelector('[data-dt-pages]');

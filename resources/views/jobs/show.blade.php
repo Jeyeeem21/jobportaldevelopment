@@ -1,12 +1,13 @@
-@extends('layouts.public')
+@extends(auth()->user()?->isApplicant() ? 'layouts.applicant' : 'layouts.public')
 
 @section('title', $job->title.' — '.$job->company?->name)
+@section('page_title', 'Job Details')
 @section('meta_description', \Illuminate\Support\Str::limit(strip_tags($job->description), 155))
 
 @section('content')
 <section class="bg-gradient-to-br from-navy-950 via-[#082252] to-[#2a0d72] py-16 text-white">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
-        <a href="{{ route('jobs.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-slate-300 hover:text-white">
+        <a href="{{ route(auth()->user()?->isApplicant() ? 'applicant.jobs.index' : 'jobs.index') }}" class="inline-flex items-center gap-2 text-sm font-bold text-slate-300 hover:text-white">
             <i data-lucide="arrow-left" class="size-4"></i>
             Back to jobs
         </a>
@@ -154,9 +155,15 @@
                         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600">
                             <i data-lucide="calendar-days" class="size-5"></i>
                         </span>
+                        @if ($job->gender_requirement)
+                            <div>
+                                <p class="text-sm text-slate-500">Gender Requirement</p>
+                                <p class="mt-1 text-sm font-bold">{{ ucfirst($job->gender_requirement) }}</p>
+                            </div>
+                        @endif
                         <div>
                             <small class="text-xs text-slate-400">Application Deadline</small>
-                            <p class="mt-1 text-sm font-bold">{{ $job->application_deadline?->format('F d, Y') ?? 'Open until filled' }}</p>
+                            <p class="mt-1 text-sm font-bold">{{ $job->closes_at?->format('F d, Y g:i A T') ?? 'Open until filled' }}</p>
                         </div>
                     </div>
                 </div>

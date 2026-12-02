@@ -121,7 +121,65 @@ function initJobSkills() {
     }
 
     select.addEventListener('change', updatePreview);
+    select.addEventListener('addItem', updatePreview);
+    select.addEventListener('removeItem', updatePreview);
     updatePreview();
+
+    const dialog = document.getElementById('add-job-skill-dialog');
+    const openButton = document.querySelector('[data-add-job-skill]');
+    if (!dialog || !openButton) return;
+
+    const form = dialog.querySelector('[data-job-skill-form]');
+    const input = form.elements.name;
+    const error = form.querySelector('[data-job-skill-error]');
+    const submit = form.querySelector('[type="submit"]');
+    const cancel = form.querySelector('[data-job-skill-cancel]');
+
+    openButton.addEventListener('click', () => {
+        form.reset();
+        error.hidden = true;
+        dialog.showModal();
+    });
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', (event) => {
+        if (submit.disabled) event.preventDefault();
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submit.disabled) return;
+
+        submit.disabled = true;
+        cancel.disabled = true;
+        error.hidden = true;
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                body: new FormData(form),
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || !result?.id) {
+                throw new Error(result?.errors?.name?.[0] ?? result?.message ?? 'Could not save the skill. Try again.');
+            }
+
+            const value = String(result.id);
+            if (!Array.from(select.options).some((option) => option.value === value)) {
+                choices.setChoices([{ value, label: result.name }], 'value', 'label');
+            }
+            choices.clearInput();
+            choices.setChoiceByValue(value);
+            updatePreview();
+            dialog.close();
+        } catch (failure) {
+            error.textContent = failure.message;
+            error.hidden = false;
+            input.focus();
+        } finally {
+            submit.disabled = false;
+            cancel.disabled = false;
+        }
+    });
 }
 
 if (document.readyState === 'loading') {
