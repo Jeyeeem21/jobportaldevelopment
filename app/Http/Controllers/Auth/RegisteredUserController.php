@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Models\SiteSetting;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
+use App\Support\PortalSignIn;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -23,12 +23,13 @@ class RegisteredUserController extends Controller
         return view('auth.register');
     }
 
-    public function store(RegisterRequest $request): RedirectResponse
+    public function store(RegisterRequest $request, LoginOtpController $otp): RedirectResponse
     {
         abort_if(SiteSetting::getValue('registration_enabled', true) === false, 403, 'Registration is currently disabled.');
         abort_if($request->validated('role') === 'applicant' && SiteSetting::getValue('allow_applicant_registration', true) === false, 403, 'Applicant registration is currently disabled.');
         abort_if($request->validated('role') === 'employer' && SiteSetting::getValue('allow_employer_registration', true) === false, 403, 'Employer registration is currently disabled.');
-        $user = DB::transaction(function () use ($request): User {
+        $requiresOtp = SiteSetting::otpEnabled('registration');
+        $user = DB::transaction(function () use ($request, $requiresOtp): User {
             $user = User::create([
                 'first_name' => $request->validated('first_name'),
                 'middle_name' => $request->validated('middle_name'),
@@ -37,7 +38,7 @@ class RegisteredUserController extends Controller
                 'phone' => $request->validated('phone'),
                 'password' => $request->validated('password'),
                 'role' => $request->validated('role'),
-                'status' => 'active',
+                'status' => $requiresOtp ? 'pending' : 'active',
             ]);
 
             if ($user->role === 'employer') {
@@ -58,12 +59,13 @@ class RegisteredUserController extends Controller
             return $user;
         });
 
-        event(new Registered($user));
-        Auth::login($user);
-        $request->session()->regenerate();
+        if ($requiresOtp) {
+            return $otp->start($request, $user, false);
+        }
 
-        return redirect()
-            ->route($user->role === 'employer' ? 'employer.dashboard' : 'applicant.dashboard')
+        event(new Registered($user));
+
+        return PortalSignIn::complete($request, $user, false)
             ->with('success', 'Your account has been created successfully.');
     }
 }

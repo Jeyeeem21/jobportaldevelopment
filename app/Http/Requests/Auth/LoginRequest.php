@@ -34,10 +34,13 @@ class LoginRequest extends FormRequest
         $credentials = [
             'email' => strtolower($this->string('email')->toString()),
             'password' => $this->string('password')->toString(),
-            'status' => 'active',
         ];
 
-        if (! Auth::guard('web')->validate($credentials)) {
+        $guard = Auth::guard('web');
+        $valid = $guard->validate($credentials);
+        $user = $guard->getLastAttempted();
+
+        if (! $valid || ($user->status !== 'active' && ! $user->needsRegistrationOtp())) {
             RateLimiter::hit($this->throttleKey(), max(60, (int) SiteSetting::getValue('login_lockout_minutes', 1) * 60));
 
             throw ValidationException::withMessages([
@@ -47,7 +50,7 @@ class LoginRequest extends FormRequest
 
         RateLimiter::clear($this->throttleKey());
 
-        return Auth::guard('web')->getLastAttempted();
+        return $user;
     }
 
     private function ensureIsNotRateLimited(): void

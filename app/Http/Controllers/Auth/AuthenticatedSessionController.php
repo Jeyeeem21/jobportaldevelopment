@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\SiteSetting;
+use App\Support\PortalSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,16 +23,11 @@ class AuthenticatedSessionController extends Controller
         $user = $request->authenticate();
         $remember = $request->boolean('remember');
 
-        if (! $user->isAdmin()) {
+        if ($user->needsRegistrationOtp() || (! $user->isAdmin() && SiteSetting::otpEnabled('login'))) {
             return $otp->start($request, $user, $remember);
         }
 
-        $request->session()->forget('login_challenge');
-        Auth::guard('web')->login($user, $remember);
-        $request->session()->regenerate(true);
-        $user->forceFill(['last_login_at' => now()])->save();
-
-        return redirect()->intended(route('admin.dashboard'));
+        return PortalSignIn::complete($request, $user, $remember);
     }
 
     public function destroy(Request $request): RedirectResponse

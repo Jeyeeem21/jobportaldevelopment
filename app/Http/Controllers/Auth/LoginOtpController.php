@@ -7,7 +7,8 @@ use App\Mail\LoginCode;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Support\PortalSignIn;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -53,6 +54,7 @@ class LoginOtpController extends Controller
             'user_id' => $user->id,
             'email' => $user->email,
             'remember' => $remember,
+            'registration' => $user->needsRegistrationOtp(),
             'digest' => $this->digest($id, $code),
             'expires_at' => $expiresAt->timestamp,
             'resend_at' => now()->timestamp + self::RESEND_DELAY,
@@ -60,7 +62,7 @@ class LoginOtpController extends Controller
         ], $expiresAt);
 
         try {
-            Mail::to($user->email)->send(new LoginCode($code));
+            Mail::to($user->email)->send(new LoginCode($code, $user->needsRegistrationOtp()));
         } catch (Throwable $exception) {
             Cache::forget('login-otp:'.$id);
             $this->updateHistory($id, 'pending', ['status' => 'delivery_failed']);
@@ -98,7 +100,7 @@ class LoginOtpController extends Controller
         $challenge = $id ? Cache::get('login-otp:'.$id) : null;
 
         return $challenge
-            ? view('auth.verify-login-otp', ['resendSeconds' => $this->resendSeconds($challenge)])
+            ? view('auth.verify-login-otp', ['resendSeconds' => $this->resendSeconds($challenge), 'registration' => $challenge['registration'] ?? false])
             : $this->expired($request);
     }
 
@@ -120,7 +122,7 @@ class LoginOtpController extends Controller
                 return redirect()->route('login.otp')->withErrors(['resend' => "Wait {$seconds} seconds before requesting a new code."]);
             }
 
-            $user = User::query()->where('status', 'active')->where('email', $challenge['email'])->find($challenge['user_id']);
+            $user = $this->challengeUser($challenge);
 
             return $user
                 ? $this->issue($request, $user, $challenge['remember'], $challenge['digest'])
@@ -180,21 +182,34 @@ class LoginOtpController extends Controller
             return $this->expired($request);
         }
 
-        $user = User::query()->where('status', 'active')->where('email', $result['email'])->find($result['user_id']);
+        $user = $this->challengeUser($result);
         if (! $user) {
             return $this->expired($request);
         }
 
-        $request->session()->forget('login_challenge');
-        Auth::guard('web')->login($user, $result['remember']);
-        $request->session()->regenerate(true);
-        $user->forceFill(['last_login_at' => now()])->save();
+        if ($result['registration'] ?? false) {
+            $activated = User::query()->whereKey($user->id)
+                ->where('email', $result['email'])->where('status', 'pending')->whereNull('email_verified_at')
+                ->update(['status' => 'active', 'email_verified_at' => now()]);
+            if (! $activated) {
+                return $this->expired($request);
+            }
 
-        return redirect()->intended(match ($user->role) {
-            'admin' => route('admin.dashboard'),
-            'employer' => route('employer.dashboard'),
-            default => route('applicant.dashboard'),
-        });
+            event(new Registered($user->refresh()));
+        }
+
+        return PortalSignIn::complete($request, $user, $result['remember']);
+    }
+
+    private function challengeUser(array $challenge): ?User
+    {
+        $user = User::query()->where('email', $challenge['email'])->find($challenge['user_id']);
+
+        if ($challenge['registration'] ?? false) {
+            return $user?->needsRegistrationOtp() ? $user : null;
+        }
+
+        return $user?->status === 'active' ? $user : null;
     }
 
     private function expired(Request $request): RedirectResponse

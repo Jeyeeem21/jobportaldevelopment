@@ -248,6 +248,7 @@ class PortalAuditTest extends TestCase
         $this->post(route('applicant.jobs.apply.store', $job), ['resume_id' => $resume->id, 'confirmation' => 1])
             ->assertRedirect($jobUrl)->assertSessionHas('showApplicationSetup');
         $this->assertFalse($applicant->applications()->exists());
+        $this->get('/applicant/skills')->assertOk()->assertSeeInOrder(['Audit Skill', 'advanced', '2 years experience']);
         $profileData = [
             'first_name' => 'Audit', 'last_name' => 'Applicant', 'phone' => '09123456789',
             'headline' => 'Applicant headline', 'professional_summary' => 'Applicant about information',
@@ -398,7 +399,7 @@ class PortalAuditTest extends TestCase
         $this->post(route('login.otp.verify'), ['otp' => $mail->code])->assertRedirect(route('login'));
         $this->assertGuest();
         $applicant->forceFill(['last_login_at' => null])->save();
-        $googleUser = (new \Laravel\Socialite\Two\User())->map([
+        $googleUser = (new \Laravel\Socialite\Two\User())->setRaw(['email_verified' => true])->map([
             'id' => 'audit-google-id', 'name' => 'Audit Applicant', 'email' => $applicant->email,
         ]);
         \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->with('google')->once()->andReturn(
@@ -602,7 +603,19 @@ class PortalAuditTest extends TestCase
                 'email' => 'registered-'.$role.'@example.test', 'password' => 'TestPassword!123',
                 'password_confirmation' => 'TestPassword!123', 'terms' => 1,
                 'headline' => 'New applicant', 'position' => 'Hiring Manager',
-            ])->assertSessionHasNoErrors()->assertRedirect('/'.$role.'/dashboard');
+            ])->assertSessionHasNoErrors()->assertRedirect(route('login.otp'));
+            $registered = User::where('email', 'registered-'.$role.'@example.test')->firstOrFail();
+            $this->assertSame('pending', $registered->status);
+            $this->assertNull($registered->email_verified_at);
+            $this->get(route('login.otp'))->assertOk()->assertSee('Verify Registration');
+            if ($role === 'employer') {
+                $this->flushSession();
+                $this->post('/login', ['email' => $registered->email, 'password' => 'TestPassword!123'])
+                    ->assertRedirect(route('login.otp'));
+            }
+            $this->verifyLatestLoginCode('/'.$role.'/dashboard');
+            $this->assertSame('active', $registered->fresh()->status);
+            $this->assertNotNull($registered->fresh()->email_verified_at);
             $this->get('/'.$role.'/dashboard')->assertOk();
             $this->post('/logout')->assertRedirect();
         }
@@ -617,6 +630,57 @@ class PortalAuditTest extends TestCase
         $this->assertNotNull(\App\Models\PasswordResetOtp::where('email', $email)->firstOrFail()->used_at);
         $this->post('/login', ['email' => $email, 'password' => 'ResetPassword!123'])->assertSessionHasNoErrors()->assertRedirect(route('login.otp'));
         $this->verifyLatestLoginCode('/applicant/dashboard');
+    }
+
+    public function test_admin_can_enable_login_and_registration_otp_independently(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $admin = $this->user('admin');
+        $securityUrl = route('admin.settings.edit', 'security');
+        $options = [
+            'login_max_attempts' => 5, 'login_lockout_minutes' => 1,
+            'password_min_length' => 8, 'session_lifetime_minutes' => 120,
+        ];
+        SiteSetting::putValue('account_otp_enabled', false, 'security', 'boolean');
+        $this->actingAs($admin)->get($securityUrl)->assertOk()
+            ->assertViewHas('settings', fn ($settings) => $settings['login_otp_enabled'] === '0'
+                && $settings['registration_otp_enabled'] === '0');
+
+        foreach (['login', 'registration'] as $flow) {
+            $this->actingAs($admin)->put($securityUrl, $options + [$flow.'_otp_enabled' => 1])
+                ->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertSame($flow === 'login', SiteSetting::otpEnabled('login'));
+            $this->assertSame($flow === 'registration', SiteSetting::otpEnabled('registration'));
+            $this->post('/logout');
+
+            $email = $flow.'-only@example.test';
+            $this->post('/register', [
+                'role' => 'applicant', 'first_name' => 'Test', 'last_name' => 'Applicant',
+                'email' => $email, 'password' => 'TestPassword!123',
+                'headline' => 'Applicant headline',
+                'password_confirmation' => 'TestPassword!123', 'terms' => 1,
+            ])->assertSessionHasNoErrors()->assertRedirect(
+                $flow === 'registration' ? route('login.otp') : '/applicant/dashboard'
+            );
+
+            if ($flow === 'registration') {
+                $this->verifyLatestLoginCode('/applicant/dashboard');
+            } else {
+                \Illuminate\Support\Facades\Mail::assertNothingSent();
+            }
+
+            $this->post('/logout');
+            $this->post('/login', ['email' => $email, 'password' => 'TestPassword!123'])
+                ->assertSessionHasNoErrors()->assertRedirect(
+                    $flow === 'login' ? route('login.otp') : '/applicant/dashboard'
+                );
+            if ($flow === 'login') {
+                $this->verifyLatestLoginCode('/applicant/dashboard');
+            }
+            $this->assertAuthenticatedAs(User::where('email', $email)->firstOrFail());
+            $this->post('/logout');
+        }
+        \Illuminate\Support\Facades\Mail::assertSentCount(2);
     }
 
     public function test_admin_company_forms_save_and_display_optional_company_details(): void

@@ -25,7 +25,11 @@ class SettingController extends Controller
             'group' => $group,
             'settings' => SiteSetting::query()
                 ->where('group', $group)
-                ->pluck('value', 'key'),
+                ->pluck('value', 'key')
+                ->union($group === 'security' ? [
+                    'login_otp_enabled' => SiteSetting::otpEnabled('login') ? '1' : '0',
+                    'registration_otp_enabled' => SiteSetting::otpEnabled('registration') ? '1' : '0',
+                ] : []),
             'fields' => $this->fields($group),
         ]);
     }
@@ -146,6 +150,8 @@ class SettingController extends Controller
                 ['max_resume_size_mb', 'Maximum Resume Size (MB)', 'integer', false],
             ],
             'security' => [
+                ['login_otp_enabled', 'Require Email OTP for Applicant and Employer Sign-in', 'boolean', false],
+                ['registration_otp_enabled', 'Require Email OTP for Applicant and Employer Registration', 'boolean', false],
                 ['login_max_attempts', 'Maximum Login Attempts', 'integer', false],
                 ['login_lockout_minutes', 'Login Lockout Minutes', 'integer', false],
                 ['password_min_length', 'Minimum Password Length', 'integer', false],

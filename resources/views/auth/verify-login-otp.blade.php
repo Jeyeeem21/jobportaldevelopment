@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Verify Sign-in')
+@section('title', $registration ? 'Verify Registration' : 'Verify Sign-in')
 
 @section('content')
 <section class="grid min-h-[65vh] place-items-center bg-slate-100 px-5 py-12">
     <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
-        <h1 class="font-display text-3xl font-extrabold">Verify Sign-in</h1>
+        <h1 class="font-display text-3xl font-extrabold">{{ $registration ? 'Verify Registration' : 'Verify Sign-in' }}</h1>
         <p class="mt-3 text-sm leading-6 text-slate-600">Enter the six-digit code sent to your account email. It expires after five minutes.</p>
 
         <form action="{{ route('login.otp.verify') }}" method="POST" class="mt-6 space-y-4">
@@ -15,7 +15,7 @@
             @error('otp')
                 <p role="alert" class="text-sm text-rose-700">{{ $message }}</p>
             @enderror
-            <button class="min-h-12 w-full rounded-xl bg-brand-700 px-4 text-sm font-bold text-white">Verify and Sign In</button>
+            <button class="min-h-12 w-full rounded-xl bg-brand-700 px-4 text-sm font-bold text-white">{{ $registration ? 'Verify and Activate Account' : 'Verify and Sign In' }}</button>
         </form>
         <form action="{{ route('login.otp.resend') }}" method="POST" class="mt-4"
             x-data="{

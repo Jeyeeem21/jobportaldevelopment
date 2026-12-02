@@ -134,6 +134,12 @@ class User extends Authenticatable
         ])->filter()->implode(' '));
     }
 
+    public function needsRegistrationOtp(): bool
+    {
+        return ($this->isApplicant() || $this->isEmployer())
+            && $this->status === 'pending' && ! $this->email_verified_at;
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
