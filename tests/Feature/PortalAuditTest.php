@@ -481,17 +481,28 @@ class PortalAuditTest extends TestCase
         $this->actingAs($applicant)->patch('/applicant/seminar-registrations/'.$registration->id.'/cancel')->assertRedirect();
         $this->assertSame('cancelled', $registration->fresh()->status);
         $this->actingAs($this->user('admin'));
-        foreach (['admin.seminars.show', 'admin.seminars.edit', 'admin.seminars.attendance', 'admin.seminars.certificates.edit'] as $name) $this->get(route($name, $seminar))->assertOk();
+        foreach (['admin.seminars.show', 'admin.seminars.edit', 'admin.seminars.attendance'] as $name) $this->get(route($name, $seminar))->assertOk();
         $excel = $this->get(route('admin.seminars.attendance.excel', $seminar))->assertOk();
         $this->assertStringStartsWith('PK', $excel->streamedContent());
         $pdf = $this->get(route('admin.seminars.attendance.pdf', $seminar))->assertOk();
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
         $this->patch(route('admin.seminars.registrations.status', [$seminar, $registration]), ['status' => 'attended'])->assertSessionHasNoErrors()->assertRedirect();
-        $this->put(route('admin.seminars.certificates.update', $seminar), ['title' => 'Audit Certificate', 'is_enabled' => 1, 'certificate_text' => 'Completed Audit Training'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertFalse(Route::has('admin.seminars.certificates.update'));
+        $this->assertFalse(Route::has('admin.seminars.certificates.retry-failed'));
+        $this->post('/admin/seminars/'.$seminar->id.'/certificate/generate-missing')->assertNotFound();
+        $this->post('/admin/seminars/'.$seminar->id.'/certificate/regenerate-all')->assertNotFound();
         \Illuminate\Support\Facades\Storage::fake('public');
-        $registration = app(\App\Services\SeminarCertificateService::class)->generate($registration->fresh());
-        $this->assertNotNull($registration->certificate_generated_at);
-        $this->assertStringStartsWith('%PDF', \Illuminate\Support\Facades\Storage::disk('public')->get($registration->certificate_path));
+        (new \App\Jobs\GenerateSeminarCertificateJob($registration->id))->handle();
+        $this->assertNull($registration->fresh()->certificate_generated_at);
+        $this->actingAs($applicant)->get(route('applicant.seminars.show', $registration))
+            ->assertOk()->assertDontSee('Certificate is being prepared');
+
+        \Illuminate\Support\Facades\Storage::disk('public')->put('legacy/issued.pdf', '%PDF-1.4 issued certificate');
+        $registration->update([
+            'certificate_number' => 'LEGACY-AUDIT-001',
+            'certificate_path' => 'legacy/issued.pdf',
+            'certificate_generated_at' => now(),
+        ]);
         $this->get(route('certificates.verify', $registration->certificate_number))->assertOk()->assertSee('Audit Training');
         $this->actingAs($applicant)->get(route('applicant.seminars.certificate.download', $registration))->assertOk();
         $this->actingAs($other)->get(route('applicant.seminars.certificate.download', $registration))->assertForbidden();

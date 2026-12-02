@@ -35,13 +35,14 @@
                 Edit Seminar
             </a>
 
-        <a
-            href="{{ route('admin.seminars.certificates.edit', $seminar) }}"
-            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700"
-        >
-            <i data-lucide="award" class="size-4"></i>
-            Manage E-Certificates
-        </a>
+        @if ($seminar->registrations()->where('status', 'attended')->whereNotNull('certificate_generated_at')->whereNotNull('certificate_path')->whereNull('certificate_emailed_at')->exists())
+            <form method="POST" action="{{ route('admin.seminars.certificates.email-unsent', $seminar) }}">
+                @csrf
+                <button class="inline-flex min-h-11 items-center rounded-xl bg-emerald-50 px-4 text-sm font-bold text-emerald-700">
+                    Email Issued Certificates
+                </button>
+            </form>
+        @endif
     </div>
 </div>
 

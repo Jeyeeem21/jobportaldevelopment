@@ -198,9 +198,8 @@
             && filled($registration->certificate_generated_at);
     @endphp
 
-    @if ($registration->status === 'attended')
+    @if ($certificateAvailable)
         <section class="border-t border-slate-100 p-7">
-            @if ($certificateAvailable)
                 <div class="rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
                     <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -237,25 +236,6 @@
                         </a>
                     </div>
                 </div>
-            @else
-                <div class="rounded-3xl border border-amber-200 bg-amber-50 p-6">
-                    <div class="flex gap-4">
-                        <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700">
-                            <i data-lucide="hourglass" class="size-5"></i>
-                        </span>
-
-                        <div>
-                            <h3 class="font-display text-lg font-extrabold text-amber-950">
-                                Certificate is being prepared
-                            </h3>
-
-                            <p class="mt-2 text-sm leading-7 text-amber-800">
-                                Your attendance is confirmed. The download button will appear here once the administrator generates the certificate.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            @endif
         </section>
     @endif
 </section>

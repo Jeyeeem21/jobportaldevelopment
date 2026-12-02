@@ -4,7 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\SeminarCertificateAvailableMail;
 use App\Models\SeminarRegistration;
-use App\Services\SeminarCertificateService;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -28,66 +28,18 @@ class GenerateSeminarCertificateJob implements ShouldQueue
     ) {
     }
 
-    public function handle(
-        SeminarCertificateService $service
-    ): void {
-        $registration = SeminarRegistration::query()
-            ->with([
-                'applicant',
-                'seminar.certificate',
-            ])
-            ->findOrFail($this->registrationId);
+    // Keep the job class and serialized properties for jobs queued before issuance was removed.
+    public function handle(): void
+    {
+        $registration = SeminarRegistration::query()->with(['applicant', 'seminar'])->find($this->registrationId);
 
-        /*
-         * Certificate generation.
-         */
-        try {
-            $registration = $service->generate(
-                registration: $registration,
-                force: $this->force
-            );
-
-            $registration->update([
-                'certificate_generation_failed_at' => null,
-                'certificate_generation_error' => null,
-            ]);
-        } catch (Throwable $exception) {
-            $registration->update([
-                'certificate_generation_failed_at' => now(),
-                'certificate_generation_error' =>
-                    $exception->getMessage(),
-            ]);
-
-            Log::error(
-                'Seminar certificate generation failed.',
-                [
-                    'registration_id' => $registration->id,
-                    'seminar_id' => $registration->seminar_id,
-                    'error' => $exception->getMessage(),
-                ]
-            );
-
-            throw $exception;
-        }
-
-        /*
-         * Do not send an email when disabled or when the
-         * applicant has no email address.
-         */
-        if (
-            ! $this->sendEmail
+        if ($this->force || ! $this->sendEmail || ! $registration?->certificate_generated_at
+            || ! $registration->certificate_path || $registration->certificate_emailed_at
             || blank($registration->applicant?->email)
-        ) {
+            || ! Storage::disk('public')->exists($registration->certificate_path)) {
             return;
         }
 
-        /*
-         * Use send(), not queue(), because this class is
-         * already running inside a queued job.
-         *
-         * This also ensures certificate_emailed_at is only
-         * updated after the email is actually sent.
-         */
         try {
             Mail::to($registration->applicant->email)
                 ->send(
@@ -119,37 +71,5 @@ class GenerateSeminarCertificateJob implements ShouldQueue
 
             throw $exception;
         }
-    }
-
-    public function failed(
-        ?Throwable $exception
-    ): void {
-        $registration = SeminarRegistration::query()
-            ->find($this->registrationId);
-
-        if (! $registration) {
-            return;
-        }
-
-        /*
-         * Do not overwrite a successful certificate
-         * generation when only the email failed.
-         */
-        if (! $registration->certificate_generated_at) {
-            $registration->update([
-                'certificate_generation_failed_at' => now(),
-                'certificate_generation_error' =>
-                    $exception?->getMessage()
-                    ?? 'Certificate generation failed.',
-            ]);
-        }
-
-        Log::error(
-            'GenerateSeminarCertificateJob permanently failed.',
-            [
-                'registration_id' => $this->registrationId,
-                'error' => $exception?->getMessage(),
-            ]
-        );
     }
 }

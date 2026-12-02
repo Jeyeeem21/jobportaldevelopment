@@ -304,12 +304,7 @@ Route::middleware('auth')->group(function () {
                 '/seminars/{seminar}/registrations/{registration}/status',
                 [AdminSeminarController::class, 'updateRegistrationStatus']
             )->name('seminars.registrations.status');
-            Route::get('/seminars/{seminar}/certificate',[AdminSeminarCertificateController::class,'edit'])->name('seminars.certificates.edit');
-            Route::put('/seminars/{seminar}/certificate',[AdminSeminarCertificateController::class,'update'])->name('seminars.certificates.update');
-            Route::post('/seminars/{seminar}/certificate/generate-missing',[AdminSeminarCertificateController::class,'generateMissing'])->name('seminars.certificates.generate-missing');
-            Route::post('/seminars/{seminar}/certificate/regenerate-all',[AdminSeminarCertificateController::class,'regenerateAll'])->name('seminars.certificates.regenerate-all');
             Route::post('/seminars/{seminar}/certificate/email-unsent',[AdminSeminarCertificateController::class,'emailUnsent'])->name('seminars.certificates.email-unsent');
-            Route::post('/seminars/{seminar}/certificate/retry-failed',[AdminSeminarCertificateController::class,'retryFailed'])->name('seminars.certificates.retry-failed');
             Route::get('/certificates/verify/{certificateNumber}',[CertificateVerificationController::class,'show'])->name('certificates.verify');
 
 
