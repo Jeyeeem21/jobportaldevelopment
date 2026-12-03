@@ -319,7 +319,7 @@ class SeminarController extends Controller
         string $title,
         ?int $ignoreId = null
     ): string {
-        $base = Str::slug($title);
+        $base = Str::slug($title) ?: 'seminar';
         $slug = $base;
         $counter = 2;
 
