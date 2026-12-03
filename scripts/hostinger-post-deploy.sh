@@ -5,6 +5,7 @@ set -eu
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 php artisan view:clear
 php artisan migrate --force
+php artisan db:seed --class=CompanySizeSeeder
 php artisan config:clear
 php artisan route:clear
 php artisan cache:clear
