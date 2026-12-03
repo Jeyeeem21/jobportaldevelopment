@@ -64,10 +64,24 @@ class Seminar extends Model
 
     public function getSpeakersAttribute(): \Illuminate\Support\Collection
     {
+        $additionalSpeakers = $this->additional_speakers;
+        
+        // Ensure additional_speakers is always an array
+        if (!is_array($additionalSpeakers)) {
+            $additionalSpeakers = [];
+        }
+        
+        // Filter out any invalid entries from additional_speakers
+        $additionalSpeakers = array_filter($additionalSpeakers, function($speaker) {
+            return is_array($speaker) && !empty($speaker['name']);
+        });
+        
         return collect([[
-            'name' => $this->speaker_name, 'title' => $this->speaker_title,
-            'company' => $this->speaker_company, 'photo' => $this->speaker_photo,
-        ]])->concat($this->additional_speakers ?? []);
+            'name' => $this->speaker_name, 
+            'title' => $this->speaker_title,
+            'company' => $this->speaker_company, 
+            'photo' => $this->speaker_photo,
+        ]])->concat($additionalSpeakers);
     }
 
     public function getSpeakerNamesAttribute(): string
