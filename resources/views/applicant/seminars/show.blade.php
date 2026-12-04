@@ -62,19 +62,9 @@
         </div>
     </div>
 
-    @if (
-        in_array($registration->status, ['registered', 'confirmed'], true)
-        && $registration->seminar?->meeting_link
-    )
+    @if (in_array($registration->status, ['registered', 'confirmed'], true))
         <div class="border-t border-slate-100 p-7">
-            @if (! in_array($registration->status, ['registered', 'confirmed'], true))
-                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center">
-                    <p class="text-sm font-bold text-slate-700">
-                        This registration cannot access the seminar.
-                    </p>
-                </div>
-
-            @elseif ($joinStatus === 'available')
+            @if ($joinStatus === 'available')
                 <div class="rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
                     <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>

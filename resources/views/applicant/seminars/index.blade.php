@@ -9,6 +9,21 @@
     <p class="mt-2 text-sm text-slate-500">Review your upcoming and previous seminar registrations.</p>
 </div>
 
+<section class="mt-6 flex flex-col gap-4 rounded-3xl border border-brand-100 bg-brand-50 p-6 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+        <h3 class="font-display text-lg font-extrabold text-slate-900">Looking for a seminar?</h3>
+        <p class="mt-1 text-sm text-slate-600">Browse published seminars, register, then return here to access the meeting link.</p>
+    </div>
+
+    <a
+        href="{{ route('seminars.index') }}"
+        class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-fuchsia-600 px-5 text-sm font-extrabold text-white"
+    >
+        Browse Seminars
+        <i data-lucide="arrow-up-right" class="size-4"></i>
+    </a>
+</section>
+
 <section class="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
     <div class="overflow-x-auto">
         <div data-datatable-wrapper class="overflow-x-auto">
@@ -36,6 +51,19 @@
                                 </span>
                             </td>
                             <td class="px-4 py-5 text-right">
+                                @if (
+                                    in_array($registration->status, ['registered', 'confirmed'], true)
+                                    && $registration->seminar?->join_status === 'available'
+                                )
+                                    <a
+                                        href="{{ $registration->seminar->meeting_link }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="mr-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white"
+                                    >
+                                        Join now
+                                    </a>
+                                @endif
                                 <a href="{{ route('applicant.seminars.show', $registration) }}"
                                     class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold">View</a>
                             </td>
@@ -45,6 +73,11 @@
             </table>
         </div>
     </div>
+    @if ($registrations->isEmpty())
+        <p class="mt-6 rounded-2xl bg-slate-50 p-5 text-center text-sm text-slate-500">
+            You have no seminar registrations yet.
+        </p>
+    @endif
     <div class="mt-7"></div>
 </section>
 @endsection

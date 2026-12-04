@@ -44,6 +44,7 @@
                 ['route' => 'applicant.applications.index', 'icon' => 'file-check-2', 'label' => 'My Applications'],
                 ['route' => 'messages.index', 'icon' => 'messages-square', 'label' => 'Messages'],
                 ['route' => 'applicant.saved-jobs.index', 'icon' => 'bookmark', 'label' => 'Saved Jobs'],
+                ['route' => 'seminars.index', 'icon' => 'calendar-search', 'label' => 'Browse Seminars', 'active' => ['seminars.index', 'seminars.show']],
                 ['route' => 'applicant.seminars.index', 'icon' => 'calendar', 'label' => 'Seminars'],
                 ['route' => 'applicant.settings.edit', 'icon' => 'settings', 'label' => 'Account Settings'],
             ];
